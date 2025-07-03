@@ -1,15 +1,30 @@
 #include <stdio.h>
+#include "preprocessor.h"
 
 
-
+#define debug(tag, format, ...)  \
+    printf("%s [%s:%d] "format, tag, __FUNCTION__, __LINE__, ##__VA_ARGS__ );
 
 
 
 
 int main(int argc, char *argv[])
 {
-    printf("This is DropLang\n");
-   
+    printf("Welcome to DropLang!\n");
+
+    // 1、预处理阶段
+    preprocessor();
+
+    // 2、编译阶段
+
+    // 2.1、词法分析
+
+    // 2.2、语法分析
+
+    // 2.3、语义分析
+
+    // 3、链接阶段
+
 
     return 0;
 }

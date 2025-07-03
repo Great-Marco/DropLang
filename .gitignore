@@ -1,0 +1,14 @@
+# 构建产物
+code/build/
+*.o
+*.a
+*.so
+*.exe
+
+# 生成的文件
+*.output
+*.ast
+*.ir
+
+# IDE相关
+.vscode/
