@@ -1,6 +1,3 @@
-
-
-
 /***********************************************************
 
  * Copyright (c) 2025, Great Macro, All Rights Reserved.
@@ -15,8 +12,29 @@
 #ifndef __DROPLANG_H__
 #define __DROPLANG_H__
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #define gm_inline                       static inline
+
+#define GM_NULL                         0
+#define GM_PARAM_TAG                    "Error"
+
+#define GM_DEBUG(TAG, FMT, ...) \
+    printf("%s [%s:%d] "FMT, TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__)
+
+
+#define GM_PARAM_CHECK(param) \
+    do{ \
+        if(param) {GM_DEBUG(GM_PARAM_TAG, "param is vaild\n"); return;} \
+    }while(0)
+
+#define GM_MALLOC                       malloc
+#define GM_MEMSET                       memset
+#define GM_STRCMP                       strcmp
+
+
 
 typedef signed char                     gm_int8_t;
 typedef signed short                    gm_int16_t;
