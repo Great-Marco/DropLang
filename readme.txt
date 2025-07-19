@@ -5,13 +5,13 @@
 4、链接：   gcc source.o -o source
 
 构建编译方式
-    以mingw32编译器为例，直接运行脚本或者
+    以如mingw32编译器为例，直接运行脚本
 
 手动运行以下命令：
-#切换到DropLang/code/build目录
+#切换到DropLang/code/build/gcc目录
 #生成Makefile
-    Debug: cmake -G "MinGW Makefiles" -DCMAKE_C_COMPILER=gcc -DCMAKE_MAKE_PROGRAM=mingw32-make -DCMAKE_BUILD_TYPE=Debug ..
-    Release: cmake -G "MinGW Makefiles" -DCMAKE_C_COMPILER=gcc -DCMAKE_MAKE_PROGRAM=mingw32-make ..
+    Debug: cmake ../.. -G "MinGW Makefiles" -DCMAKE_C_COMPILER=gcc -DCMAKE_MAKE_PROGRAM=mingw32-make -DCMAKE_BUILD_TYPE=Debug
+    Release: cmake ../.. -G "MinGW Makefiles" -DCMAKE_C_COMPILER=gcc -DCMAKE_MAKE_PROGRAM=mingw32-make 
 #执行Makefile
     mingw32-make
 #运行程序
@@ -32,9 +32,32 @@ python build.py --clean
 # 详细模式输出（显示所有命令和输出）
 python build.py --run --verbose
 
-# 指定目标名称和构建参数
-python build.py --target-name MyApp --run-args "-v input.txt" --run
-    
+# 使用 MSVC 编译器
+python build.py --compiler MSVC --config Debug --arch Win32 --verbose
+
+#使用 MinGW 编译器
+python build.py --compiler MinGW --config Debug --arch Win32 --verbose --run
+
+
+脚本参数说明：
+--compiler：指定编译器（MSVC/GCC/Clang/MinGW/auto）
+--config：指定构建配置（Debug/Release/RelWithDebInfo/MinSizeRel）
+--arch：指定目标架构（x64/Win32/ARM/ARM64）
+--verbose：启用详细输出模式
+--static：启用静态链接
+--run：构建后自动运行程序
+--run-args：传递给程序的参数
+--clean：清理构建目录
+--output-dir：自定义构建输出目录
+--target-name：自定义目标可执行文件名
+--vs-version：指定Visual Studio版本（17=VS2022）
+--build-system：指定构建系统（Make/Ninja/Visual Studio）
+
+
+
+
+
+
 
 本工程可以分为以下几个部分
     编码部分：预处理器，编译器，链接器。编译器又可以分为词法分析器、语法分析器、
@@ -47,6 +70,11 @@ python build.py --target-name MyApp --run-args "-v input.txt" --run
     预处理器完成程序的预处理，包含宏展开，删除注释和包含头文件操作。输出干净的
 源文件。
     其中，宏数据用哈希存储。
+预处理器实现的步骤如下：
+1、删除注释
+2、词法分析出预处理关键字和标识符
+3、语法分析，区分宏定义，宏函数，预处理指令
+4、执行语义，完成预处理，输出预处理文件流
 
 
 词法分析器
