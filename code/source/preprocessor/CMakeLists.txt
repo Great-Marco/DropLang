@@ -21,10 +21,10 @@ include_directories(
 # )
 
 
-add_library(preprocessor SHARED
-    ${CODE_PATH}/source/preprocessor/source/preprocessor.c
+add_library(preprocessor STATIC
     ${CODE_PATH}/source/preprocessor/source/marco.c
     ${CODE_PATH}/source/preprocessor/source/directive.c
+    ${CODE_PATH}/source/preprocessor/source/preprocessor.c
 )
 
 # target_link_libraries(DropLang PRIVATE

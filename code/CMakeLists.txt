@@ -79,25 +79,26 @@ endif()
 
 # 包含目录
 include_directories(
-    # include
-    # source/utils/include
-    # source/preprocessor/include
-    # source/compiler/include
+    ${CODE_PATH}/include
     ${CODE_PATH}/source/preprocessor/include
+    ${CODE_PATH}/source/compiler/lexer/include
+    ${CODE_PATH}/source/compiler/parser/include
+    ${CODE_PATH}/source/compiler/semantic/include
+    ${CODE_PATH}/source/linker/include
 )
 
 # 添加子目录
-add_subdirectory(source/preprocessor)
 # add_subdirectory(source/utils)
-# add_subdirectory(source/compiler)
-# add_subdirectory(source/linker)
+add_subdirectory(source/preprocessor)
+add_subdirectory(source/compiler)
+add_subdirectory(source/linker)
 
 
 # 链接库
 target_link_libraries(droplang PRIVATE
     preprocessor
-    # compiler
-    # linker
+    compiler
+    linker
     # utils
 )
 

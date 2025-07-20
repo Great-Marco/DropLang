@@ -1,5 +1,8 @@
 #include <stdio.h>
 #include "preprocessor.h"
+#include "lexer.h"
+#include "parser.h"
+#include "linker.h"
 
 
 #define debug(tag, format, ...)  \
@@ -17,13 +20,19 @@ int main(int argc, char *argv[])
 
     // 2、编译阶段
 
+
     // 2.1、词法分析
+    lexer();
 
     // 2.2、语法分析
+    parser();
+    
 
     // 2.3、语义分析
+    semantic();
 
     // 3、链接阶段
+    linker();
 
 
     return 0;

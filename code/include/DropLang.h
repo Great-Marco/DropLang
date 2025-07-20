@@ -17,17 +17,22 @@
 #include <string.h>
 
 #define gm_inline                       static inline
+#define GM_LOCAL                        static
+#define GM_PUBLIC
 
 #define GM_NULL                         0
 #define GM_PARAM_TAG                    "Error"
+#define GM_FALSE                        0
+#define GM_TRUE                         1
+
 
 #define GM_DEBUG(TAG, FMT, ...) \
     printf("%s [%s:%d] "FMT, TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__)
 
 
-#define GM_PARAM_CHECK(param) \
+#define GM_PARAM_CHECK(param, ret) \
     do{ \
-        if(param) {GM_DEBUG(GM_PARAM_TAG, "param is vaild\n"); return;} \
+        if(param) {GM_DEBUG(GM_PARAM_TAG, "param is vaild\n"); return ret;} \
     }while(0)
 
 #define GM_MALLOC                       malloc
@@ -49,11 +54,13 @@ typedef unsigned long                   gm_ubase_t;
 typedef float                           gm_float_t;
 typedef double                          gm_double_t;
 
-typedef gm_int8_t                       gm_char_t;
 typedef gm_uint8_t                      gm_flag_t;
 typedef gm_uint8_t                      gm_bool_t;
+typedef gm_int8_t                       gm_char_t;
 typedef gm_uint8_t                      gm_uchar_t;
-
+typedef gm_uint32_t                     gm_len_t;
+typedef gm_uint32_t                     gm_index_t;
+typedef gm_uint32_t                     gm_size_t;
 
 
 
