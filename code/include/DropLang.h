@@ -32,15 +32,20 @@
 
 #define GM_PARAM_CHECK(param, ret) \
     do{ \
-        if(param) {GM_DEBUG(GM_PARAM_TAG, "param is vaild\n"); return ret;} \
+        if(param) {GM_DEBUG(GM_PARAM_TAG, "param is invaild\n"); return ret;} \
     }while(0)
 
+#define GM_FREE                         free
+#define GM_STRCMP                       strcmp
 #define GM_MALLOC                       malloc
 #define GM_MEMSET                       memset
-#define GM_STRCMP                       strcmp
+#define GM_MEMCPY                       memcpy
+#define GM_MEMMOVE                      memmove
 
 
-
+typedef void                            gm_void_t;
+typedef float                           gm_float_t;
+typedef double                          gm_double_t;
 typedef signed char                     gm_int8_t;
 typedef signed short                    gm_int16_t;
 typedef signed int                      gm_int32_t;
@@ -51,8 +56,7 @@ typedef unsigned short                  gm_uint16_t;
 typedef unsigned int                    gm_uint32_t;
 typedef unsigned long                   gm_ubase_t;
 
-typedef float                           gm_float_t;
-typedef double                          gm_double_t;
+
 
 typedef gm_uint8_t                      gm_flag_t;
 typedef gm_uint8_t                      gm_bool_t;
@@ -61,6 +65,7 @@ typedef gm_uint8_t                      gm_uchar_t;
 typedef gm_uint32_t                     gm_len_t;
 typedef gm_uint32_t                     gm_index_t;
 typedef gm_uint32_t                     gm_size_t;
+typedef gm_int32_t                      gm_enum_t;
 
 
 

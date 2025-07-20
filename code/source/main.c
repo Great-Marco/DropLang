@@ -9,30 +9,41 @@
     printf("%s [%s:%d] "format, tag, __FUNCTION__, __LINE__, ##__VA_ARGS__ );
 
 
-
+// #define BUFF_SIZE   4*1024
+#define BUFF_SIZE   14
+FileManager *pFile = GM_NULL;
 
 int main(int argc, char *argv[])
 {
     printf("Welcome to DropLang!\n");
 
     // 1、预处理阶段
-    preprocessor();
+    // preprocessor();
 
     // 2、编译阶段
 
 
     // 2.1、词法分析
-    lexer();
+    gm_enum_t status = TOKEN_SUCCESS;
+    char file_name [] = "E:/work/DropLang/code/test/unit_test/test_lexer.c";
+    pFile = FileManager_Create(file_name , strlen(file_name), BUFF_SIZE);
+
+    while(TOKEN_SUCCESS == status)
+    {
+        status = lexer(pFile);
+    }
+
+    FileManager_Destroy(pFile);
 
     // 2.2、语法分析
-    parser();
+    // parser();
     
 
     // 2.3、语义分析
-    semantic();
+    // semantic();
 
     // 3、链接阶段
-    linker();
+    // linker();
 
 
     return 0;
