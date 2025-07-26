@@ -9,7 +9,18 @@
 typedef enum{
     TOKEN_ERROR = 0,
     TOKEN_CONTINUE,
-    TOKEN_SUCCESS
+    TOKEN_SUCCESS,
+
+    TOKEN_IF,
+    TOKEN_ELSE,
+
+    TOKEN_FOR,
+    TOKEN_WHILE,
+    TOKEN_BREAK,
+
+    TOKEN_INT,
+    TOKEN_RETURN
+
 }LEXER_TOKEN;
 
 // 缓冲区管理结构体

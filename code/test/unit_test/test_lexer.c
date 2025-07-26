@@ -1,8 +1,6 @@
 
-
-
-123
-4543; 1 435
-435 345;
-32
-;
+int main(int a, int b)
+{
+    int c = a + b;
+    return c;
+}

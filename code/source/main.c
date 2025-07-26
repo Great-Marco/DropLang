@@ -10,7 +10,7 @@
 
 
 // #define BUFF_SIZE   4*1024
-#define BUFF_SIZE   14
+#define BUFF_SIZE   50      // 缓冲区大小不能小于单个单词的最大长度
 FileManager *pFile = GM_NULL;
 
 int main(int argc, char *argv[])

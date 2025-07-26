@@ -6,17 +6,36 @@
 
 #include "lexer.h"
 
+GM_LOCAL gm_char_t *keyword[] = 
+{
+    "if",
+    "else",
 
-// #define BUFF_SIZE   4*1024
-#define BUFF_SIZE   10
-GM_LOCAL gm_char_t g_source_buff[BUFF_SIZE+1] = {0};
-GM_LOCAL gm_size_t g_source_ptr_offset = 0;
+    "for",
+    "while",
+    "break",
 
+    "int",
+    "return",
 
-// 处理标识符
-GM_LOCAL gm_bool_t handle_Identify()
+};
+
+// 检查是否是关键字
+GM_LOCAL gm_bool_t check_KeyWord(gm_char_t *buff)
 {
     gm_bool_t ret_value = GM_FALSE;
+    GM_PARAM_CHECK(GM_NULL == buff, ret_value);
+
+
+    for(int i = 0; i < sizeof(keyword) / sizeof(keyword[0]); i++)
+    {
+        if(!GM_STRCMP(buff, keyword[i]))
+        {
+            GM_DEBUG(LEXER_TAG, "find keyword[%d] = %s\n", i, keyword[i]);
+            ret_value = GM_TRUE;
+            break;
+        }
+    }
 
     return ret_value;
 }
@@ -30,8 +49,71 @@ GM_LOCAL gm_bool_t handle_KeyWord()
 }
 
 
+// 处理标识符
+GM_LOCAL gm_enum_t handle_Identify(gm_char_t *buff, gm_size_t *offset,
+    gm_size_t start, gm_size_t end)
+{
+    gm_size_t i = 0;
+    gm_enum_t ret_value = TOKEN_ERROR;
+
+    GM_PARAM_CHECK(GM_NULL == buff, ret_value);
+    GM_PARAM_CHECK(GM_NULL == offset, ret_value);
+    GM_PARAM_CHECK(start >= end, ret_value);
+
+    i = start;
+    if( (buff[i] == '_') || 
+        (buff[i] >= 'a' && buff[i] <= 'z') ||
+        (buff[i] >= 'A' && buff[i] <= 'Z'))
+    {
+        
+    }
+    else
+    {
+        return TOKEN_ERROR;
+    }
+
+    for(i++; i < end; i++)
+    {
+        if(!((buff[i] >= 'a' && buff[i] <= 'z') ||
+             (buff[i] >= 'A' && buff[i] <= 'Z') ||
+             (buff[i] >= '0' && buff[i] <= '9') ||
+             (buff[i] == '_')))
+        {
+
+            break;
+        }
+    }
+    if(i < end)
+    {
+        ret_value = TOKEN_SUCCESS;
+    }
+    else
+    {
+        ret_value = TOKEN_CONTINUE;
+    }
+
+    *offset = i - start;
+
+    gm_char_t identify[100] = {0};
+
+    GM_MEMCPY(identify, buff+start, *offset);
+
+    GM_DEBUG(LEXER_TAG, "offset = %d, identify = %s\n", *offset, identify);
+
+    // 检查是否是关键字
+    if(buff[start] != '_')
+    {
+        check_KeyWord(identify);
+    }
+
+
+    return ret_value;
+
+}
+
+
 // 处理变量或者函数名
-GM_LOCAL gm_bool_t handle_Variable()
+GM_LOCAL gm_enum_t handle_Variable()
 {
     gm_bool_t ret_value = GM_FALSE;
 
@@ -39,9 +121,54 @@ GM_LOCAL gm_bool_t handle_Variable()
 }
 
 // 处理字符串常量
-GM_LOCAL gm_bool_t handle_String()
+GM_LOCAL gm_enum_t handle_String(gm_char_t *buff, gm_size_t *offset,
+    gm_size_t start, gm_size_t end)
 {
-    gm_bool_t ret_value = GM_FALSE;
+    gm_size_t i = 0;
+    gm_enum_t ret_value = TOKEN_ERROR;
+
+    GM_PARAM_CHECK(GM_NULL == buff, ret_value);
+    GM_PARAM_CHECK(GM_NULL == offset, ret_value);
+    GM_PARAM_CHECK(start >= end, ret_value);
+
+    i = start;
+    if(buff[i] != '\"')
+    {
+        return ret_value;
+    }
+
+    for(i++; i < end; i++ )
+    {
+        if(buff[i] == '\n')
+        {
+            ret_value = TOKEN_ERROR;
+            break;
+        }
+
+        if(buff[i] == '\"')
+        {
+            ret_value = TOKEN_SUCCESS;
+            break;
+        }
+    }
+
+    if(i < end && buff[i] == '\"')
+    {
+        ret_value = TOKEN_SUCCESS;
+    }
+    else
+    {
+        ret_value = TOKEN_CONTINUE;
+    }
+
+    *offset = i - start + 1;
+
+    gm_char_t string[100] = {0};
+
+    GM_MEMCPY(string, buff+start, *offset);
+
+    GM_DEBUG(LEXER_TAG, "offset = %d, string = %s\n", *offset, string);
+
 
     return ret_value;
 }
@@ -63,6 +190,7 @@ GM_LOCAL gm_enum_t handle_Number(gm_char_t *buff, gm_size_t *offset,
     {
         if(!(buff[i] >= '0' && buff[i] <= '9'))
         {
+            ret_value = TOKEN_ERROR;
             break;
         }
     }
@@ -89,7 +217,7 @@ GM_LOCAL gm_enum_t handle_Number(gm_char_t *buff, gm_size_t *offset,
 }
 
 // 处理运算符
-GM_LOCAL gm_bool_t handle_Operator()
+GM_LOCAL gm_enum_t handle_Operator()
 {
     gm_bool_t ret_value = GM_FALSE;
 
@@ -97,7 +225,7 @@ GM_LOCAL gm_bool_t handle_Operator()
 }
 
 // 处理分隔符
-GM_LOCAL gm_bool_t handle_Separator()
+GM_LOCAL gm_enum_t handle_Separator()
 {
     gm_bool_t ret_value = GM_FALSE;
 
@@ -352,7 +480,6 @@ gm_bool_t handle_file_buff_last_word(FileManager *pManager)
 
 
 // 词法分析器过程
-#if 1
 GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 {
     GM_DEBUG(LEXER_TAG, "start\n");
@@ -398,15 +525,100 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
                 }
                 break;
             }
+            else if(tmp == '\"')
+            {
+                status = handle_String(pManager->buff_handle->buff, &token_offset, 
+                    pManager->buff_handle->pos, pManager->buff_handle->used);
+                if(TOKEN_SUCCESS == status)
+                {
+                    // token收入一个数字
+                    GM_DEBUG(LEXER_TAG, "get string\n");
+
+                    pManager->buff_handle->pos += token_offset;
+                }
+                break;
+            }
+
+            else if((tmp == '_') || (tmp >= 'a' && tmp <= 'z') 
+                || (tmp >= 'A' && tmp <= 'Z'))
+            {
+                status = handle_Identify(pManager->buff_handle->buff, &token_offset, 
+                    pManager->buff_handle->pos, pManager->buff_handle->used);
+                if(TOKEN_SUCCESS == status)
+                {
+                    // token收入一个数字
+                    GM_DEBUG(LEXER_TAG, "get identify\n");
+
+                    pManager->buff_handle->pos += token_offset;
+                }
+                break;
+            }
+
+            else if(tmp == '=')
+            {
+                pManager->buff_handle->pos++;
+                status = TOKEN_SUCCESS;
+                GM_DEBUG(LEXER_TAG, "get operator = \"=\"\n");
+                break;
+            }
+            else if(tmp == '+')
+            {
+                pManager->buff_handle->pos++;
+                status = TOKEN_SUCCESS;
+                GM_DEBUG(LEXER_TAG, "get operator = \"+\"\n");
+                break;
+            }
+
+            else if(tmp == '(')
+            {
+                pManager->buff_handle->pos++;
+                status = TOKEN_SUCCESS;
+                GM_DEBUG(LEXER_TAG, "get separator = \"(\"\n");
+                break;
+            }
+            else if(tmp == ')')
+            {
+                pManager->buff_handle->pos++;
+                status = TOKEN_SUCCESS;
+                GM_DEBUG(LEXER_TAG, "get separator = \")\"\n");
+                break;
+            }
+            else if(tmp == '{')
+            {
+                pManager->buff_handle->pos++;
+                status = TOKEN_SUCCESS;
+                GM_DEBUG(LEXER_TAG, "get separator = \"{\"\n");
+                break;
+            }
+            else if(tmp == '}')
+            {
+                pManager->buff_handle->pos++;
+                status = TOKEN_SUCCESS;
+                GM_DEBUG(LEXER_TAG, "get separator = \"}\"\n");
+                break;
+            }
+            else if(tmp == ',')
+            {
+                pManager->buff_handle->pos++;
+                status = TOKEN_SUCCESS;
+                GM_DEBUG(LEXER_TAG, "get separator = \",\"\n");
+                break;
+            }
+
+            else if(tmp == ';')
+            {
+                pManager->buff_handle->pos++;
+                status = TOKEN_SUCCESS;
+                GM_DEBUG(LEXER_TAG, "get separator = \";\"\n");
+                break;
+            }
 
             else if(tmp == ' ' || tmp == '\r' || tmp == '\n')
             {
 
             }
-            else if(tmp == ';')
-            {
 
-            }
+
 
             else
             {
@@ -441,136 +653,4 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 
     return status;
 }
-#else 
-GM_PUBLIC gm_bool_t lexer(void)
-{
-    GM_DEBUG(LEXER_TAG, "start\n");
 
-    gm_char_t *buff = g_source_buff;
-    GM_LOCAL gm_size_t buff_pos = 0;
-    GM_LOCAL gm_size_t buff_used = 0;
-    GM_LOCAL gm_bool_t reentry = GM_TRUE;
-    GM_LOCAL gm_bool_t eof_reached = GM_FALSE;
-
-    gm_size_t read_bytes = 0;
-    gm_size_t token_offset = 0;
-    gm_size_t buff_remain = 0;
-    
-    gm_enum_t status = TOKEN_CONTINUE;
-
-    gm_char_t tmp;
-
-
-    for(; reentry && TOKEN_CONTINUE == status; )
-    {
-        // buff 用完了，而且源文件还没有到末尾，可以再从源文件中读取一个 buff
-        if(!eof_reached && buff_used < BUFF_SIZE)
-        {
-            read_bytes = getSource(buff + buff_used, BUFF_SIZE - buff_used, g_source_ptr_offset);
-
-            if(read_bytes < BUFF_SIZE - buff_used)
-            {
-                eof_reached = GM_TRUE;
-                if(buff_used == 0 && buff_pos)
-                {
-                    buff_pos = 0;   // 重置，读取下一个源文件
-                    break;
-                }
-            }
-
-            // 计算偏移量
-            buff_pos = 0;
-            buff_used += read_bytes;
-            g_source_ptr_offset += read_bytes;
-        }
-
-        // 消费 buff，词法分析
-        for(; buff_pos < buff_used; buff_pos++)
-        {
-            // 状态转换
-            tmp = buff[buff_pos];
-            // 识别数字前缀
-            if(buff[buff_pos] >= '0' && buff[buff_pos] <= '9')
-            {
-                status = handle_Number(buff, &token_offset, buff_pos, buff_used);
-                if(TOKEN_SUCCESS == status)
-                {
-                    // token收入一个数字
-                    GM_DEBUG(LEXER_TAG, "get number\n");
-
-                    buff_pos += token_offset;
-                }
-                break;
-            }
-
-            else if(buff[buff_pos] == ' ' || buff[buff_pos] == '\r' || buff[buff_pos] == '\n')
-            {
-
-            }
-            else if(buff[buff_pos] == ';')
-            {
-
-            }
-
-            else
-            {
-                status = TOKEN_ERROR;
-                break;
-            }
-
-        }
-
-        // 计算缓冲区中剩余的字符数量
-        buff_remain = buff_used - buff_pos;
-
-        if(TOKEN_CONTINUE == status)
-        {
-            if(!eof_reached)
-            {
-                // 把未完成识别的字符串拷贝到 buff 开头
-                if(buff_remain)
-                {
-                    GM_MEMMOVE(buff, buff+buff_pos, buff_remain);
-                }
-
-                // 重置 buff 标志
-                buff_pos = 0;
-                buff_used = buff_remain;
-                reentry = GM_TRUE;
-            }
-            else
-            {
-                if(buff_remain == 0)
-                {
-                    // buff_remain == 0, 说明源文件分析完成了
-                    reentry = GM_FALSE;
-                    GM_DEBUG(LEXER_TAG, "source parse success\n");
-                }
-                else
-                {
-                    // buff_remain > 0, 说明源文件中末尾有单词没有正确结束
-                    reentry = GM_FALSE;
-                    status = TOKEN_ERROR;
-                    GM_DEBUG(LEXER_TAG, "source parse fail\n");
-                }
-            }
-        }
-    }
-
-    // 无法从源文件中读取到完整的单词
-    if(TOKEN_CONTINUE == status)
-    {
-        GM_DEBUG(LEXER_TAG, "TOKEN_CONTINUE\n");
-    }
-
-    // 词法分析有错误，停止分析，打印错误信息
-    if(TOKEN_ERROR == status)
-    {
-        GM_DEBUG(LEXER_TAG, "TOKEN_ERROR\n");
-    }
-
-    GM_DEBUG(LEXER_TAG, "finish\n");
-
-    return status;
-}
-#endif
