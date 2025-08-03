@@ -24,6 +24,7 @@ int main(int argc, char *argv[])
 
 
     // 2.1、词法分析
+    #if 0
     gm_enum_t status = TOKEN_SUCCESS;
     char file_name [] = "E:/work/DropLang/code/test/unit_test/test_lexer.c";
     pFile = FileManager_Create(file_name , strlen(file_name), BUFF_SIZE);
@@ -35,8 +36,10 @@ int main(int argc, char *argv[])
 
     FileManager_Destroy(pFile);
 
+    #endif
+
     // 2.2、语法分析
-    // parser();
+    parser();
     
 
     // 2.3、语义分析

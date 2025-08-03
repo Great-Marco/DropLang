@@ -327,7 +327,7 @@ BuffManager* BuffManager_Create(gm_size_t buff_size)
 }
 
 // 销毁一个 BuffManager
-gm_bool_t BuffManager_Destroy(BuffManager *pManager)
+gm_bool_t BuffManager_Release(BuffManager *pManager)
 {
     GM_PARAM_CHECK(GM_NULL == pManager, GM_FALSE);
 
@@ -366,7 +366,7 @@ FileManager* FileManager_Create(const gm_char_t *file_name,
     {
         GM_DEBUG(LEXER_TAG, "pManager->file_name GM_MALLOC fail\n");
 
-        BuffManager_Destroy(pManager->buff_handle);
+        BuffManager_Release(pManager->buff_handle);
         GM_FREE(pManager);
         return GM_NULL;
     }
@@ -381,11 +381,11 @@ FileManager* FileManager_Create(const gm_char_t *file_name,
 }
 
 // 销毁一个 BuffManager
-gm_bool_t FileManager_Destroy(FileManager *pManager)
+gm_bool_t FileManager_Release(FileManager *pManager)
 {
     GM_PARAM_CHECK(GM_NULL == pManager, GM_FALSE);
 
-    BuffManager_Destroy(pManager->buff_handle);
+    BuffManager_Release(pManager->buff_handle);
 
     GM_FREE(pManager->file_name);
 

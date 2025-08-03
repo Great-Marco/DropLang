@@ -48,7 +48,7 @@ typedef struct
 FileManager* FileManager_Create(const gm_char_t *file_name, 
     gm_size_t len, gm_size_t buff_size);
 
-gm_bool_t FileManager_Destroy(FileManager *pManager);
+gm_bool_t FileManager_Release(FileManager *pManager);
 
 
 GM_PUBLIC gm_bool_t lexer(FileManager *pManager);
