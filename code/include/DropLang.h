@@ -24,6 +24,7 @@
 #define GM_PARAM_TAG                    "Error"
 #define GM_FALSE                        0
 #define GM_TRUE                         1
+#define GM_INFINITE                     0xFFFFFFFF
 
 
 #define GM_DEBUG(TAG, FMT, ...) \
