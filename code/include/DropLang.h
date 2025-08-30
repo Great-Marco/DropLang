@@ -41,6 +41,7 @@
 #define GM_MALLOC                       malloc
 #define GM_MEMSET                       memset
 #define GM_MEMCPY                       memcpy
+#define GM_MEMCMP                       memcmp
 #define GM_MEMMOVE                      memmove
 
 
@@ -55,18 +56,19 @@ typedef signed long                     gm_base_t;
 typedef unsigned char                   gm_uint8_t;
 typedef unsigned short                  gm_uint16_t;
 typedef unsigned int                    gm_uint32_t;
-typedef unsigned long                   gm_ubase_t;
+typedef unsigned long long              gm_uint64_t;
+typedef unsigned long long              gm_ubase_t;
 
 
 
 typedef gm_uint8_t                      gm_flag_t;
 typedef gm_uint8_t                      gm_bool_t;
 typedef gm_int8_t                       gm_char_t;
+typedef gm_int32_t                      gm_enum_t;
 typedef gm_uint8_t                      gm_uchar_t;
 typedef gm_uint32_t                     gm_len_t;
 typedef gm_uint32_t                     gm_index_t;
 typedef gm_uint32_t                     gm_size_t;
-typedef gm_int32_t                      gm_enum_t;
 
 
 
