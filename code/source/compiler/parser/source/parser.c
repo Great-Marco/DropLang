@@ -210,6 +210,39 @@ gm_bool_t CST_Release(CST *t)
 
 
 
+/********************** test *********************/
+
+
+gm_index_t parser_var(gm_char_t **text, gm_index_t* pi)
+{
+    gm_char_t *p = text[*pi];
+    // 分号识别
+    if(';' == *p)
+    {
+        GM_DEBUG(PARSER_TAG, "identify ; end\n");
+        return 0;
+    }
+
+    // 从text[i]中识别出标识符
+    if('_' || ('a' <= *p && *p <= 'z') || ('A' <= *p && *p <= 'Z'))
+    {
+        GM_DEBUG(PARSER_TAG, "indentify var = %s\n", p);
+        ++(*pi);
+        return parser_var(text, pi);
+    }
+
+    // 逗号识别
+    else if(',' == *p)
+    {
+        ++(*pi);
+        GM_DEBUG(PARSER_TAG, "identify ,\n");
+        return parser_var(text, pi);
+    }
+
+    // 识别出其他东西当成错误
+    return -1;
+}
+
 
 
 
@@ -217,6 +250,20 @@ int parser(void)
 {
     GM_DEBUG(PARSER_TAG, "start\n");
 
+    gm_char_t *text[] = {"int", "a", ",", "b", ";"};
+
+    // 先识别出int
+    gm_index_t i = 0;
+    for(i = 0; i < sizeof(text) / sizeof(gm_char_t*); i++)
+    {
+        // 识别出int前缀，变量声明语句
+        if(!GM_STRCMP(text[i], "int"))
+        {
+            ++i;
+            parser_var(text, &i);
+        }
+        
+    }
 
 
 
