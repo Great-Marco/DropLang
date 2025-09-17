@@ -21,7 +21,8 @@ FileManager *pFile = GM_NULL;
 int test(void)
 {
     // gm_debug_string();
-    parser();
+    // parser();
+    semantic();
 
     return 0;
 }

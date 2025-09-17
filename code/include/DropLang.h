@@ -37,6 +37,7 @@
     }while(0)
 
 #define GM_FREE                         free
+#define GM_STRLEN                       strlen
 #define GM_STRCMP                       strcmp
 #define GM_MALLOC                       malloc
 #define GM_MEMSET                       memset
