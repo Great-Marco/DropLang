@@ -5,6 +5,8 @@
 #include "gm_pool.h"
 #include "lexer.h"
 #include "parser.h"
+#include "ir_gen.h"
+#include "asm_gen.h"
 #include "linker.h"
 
 #define GM_TEST     1
@@ -22,7 +24,9 @@ int test(void)
 {
     // gm_debug_string();
     // parser();
-    semantic();
+    // semantic();
+    ir_test();
+    asm_test();
 
     return 0;
 }
