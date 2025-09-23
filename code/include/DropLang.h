@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define gm_inline                       static inline
+#define GM_INLINE                       static inline
 #define GM_LOCAL                        static
 #define GM_PUBLIC
 

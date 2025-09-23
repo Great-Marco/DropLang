@@ -25,8 +25,9 @@ int test(void)
     // gm_debug_string();
     // parser();
     // semantic();
-    ir_test();
-    asm_test();
+    lexer_run();
+    // ir_test();
+    // asm_test();
 
     return 0;
 }
