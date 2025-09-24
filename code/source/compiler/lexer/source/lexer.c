@@ -13,6 +13,7 @@ GM_LOCAL gm_size_t g_column = 1;
 
 GM_LOCAL gm_char_t *keyword[] = 
 {
+    "main",
     "if",
     "else",
 
@@ -58,12 +59,6 @@ GM_PUBLIC gm_bool_t token_stream_free(TokenStream *s)
 }
 
 
-GM_PUBLIC Token* get_cur_token(gm_void_t)
-{
-    return g_token_stream.token_current;
-}
-
-
 Token* lexer_alloc_token(gm_void_t)
 {   
     Token *t = GM_NULL;
@@ -80,21 +75,99 @@ Token* lexer_alloc_token(gm_void_t)
     return t;
 }
 
-// 
-Token* token_stream_next(gm_void_t)
+
+GM_LOCAL gm_bool_t gen_tokens(gm_size_t n)
 {
-    Token *t = g_token_stream.token_current;
+    gm_index_t i = 0;
     gm_enum_t status = TOKEN_SUCCESS;
-    status = lexer(g_File);
-    if(TOKEN_SUCCESS == status)
+
+    if(g_File->eof_reached)
     {
-        g_token_stream.token_current = g_token_stream.token_tail;
-        return g_token_stream.token_tail;
-
+        return GM_FALSE;
     }
-    GM_DEBUG(LEXER_TAG, "status = %d\n", status);
 
-    return GM_NULL;
+    for(i = 0; i < n && g_File->reentry; i++)
+    {
+        status = lexer(g_File);
+        if(TOKEN_SUCCESS != status)
+        {
+            GM_DEBUG(LEXER_TAG, "status = %d\n", status);
+            return GM_FALSE;
+        }
+    }
+
+    return GM_TRUE;
+}
+
+GM_PUBLIC Token* get_cur_token(gm_void_t)
+{
+    return g_token_stream.token_current;
+}
+
+GM_PUBLIC gm_bool_t reset_cur_token(Token *current)
+{
+    GM_PARAM_CHECK(GM_NULL == current, GM_FALSE);
+    g_token_stream.token_current = current;
+}
+
+
+
+// 返回当前的token，并前进
+GM_PUBLIC Token* token_stream_next(gm_void_t)
+{
+    gm_bool_t status = GM_FALSE;
+    Token *current = g_token_stream.token_current;
+    Token* tail = g_token_stream.token_tail;
+
+    if(GM_NULL == current)
+    {
+        status = gen_tokens(TOKEN_GEN_NUM);
+        if(GM_FALSE == status)
+        {
+            // GM_DEBUG(LEXER_TAG, "gen_tokens fail\n");
+            return GM_NULL;
+        }
+
+        if(tail)
+        {
+            g_token_stream.token_current = tail->next;
+        }
+    }
+
+    current = g_token_stream.token_current;
+    g_token_stream.token_current = current->next;
+
+    return current;
+}
+
+// 希望下一个token是type类型，符合就前进
+GM_PUBLIC gm_bool_t expect_token(LEXER_TOKEN type)
+{
+    gm_bool_t status = GM_FALSE;
+    if(GM_NULL == g_token_stream.token_current)
+    {
+        status = gen_tokens(TOKEN_GEN_NUM);
+        if(GM_FALSE == status)
+        {
+            // GM_DEBUG(LEXER_TAG, "gen_tokens fail\n");
+            return GM_FALSE;
+        }
+
+        if(g_token_stream.token_current->type == type)
+        {
+            g_token_stream.token_current = g_token_stream.token_current->next;
+            return GM_TRUE;
+        }
+    }
+
+    if(g_token_stream.token_current->type == type)
+    {
+        token_stream_next();
+        return GM_TRUE;
+    }
+
+    GM_DEBUG(LEXER_TAG, "expect_token fail\n");
+    return GM_FALSE;
 }
 
 // 
@@ -112,7 +185,7 @@ Token* token_stream_peek(gm_void_t)
 }
 
 
-gm_bool_t token_stream_add(Token* token)
+GM_LOCAL gm_bool_t token_stream_add(Token* token)
 {
     GM_PARAM_CHECK(GM_NULL == token, GM_FALSE);
 
@@ -147,7 +220,7 @@ GM_LOCAL gm_bool_t token_stream_print(gm_void_t)
         {
             printf("Identify   ");
         }
-        else if(t->type >= TOKEN_IF && t->type <= TOKEN_STATIC)
+        else if(t->type >= TOKEN_MAIN && t->type <= TOKEN_STATIC)
         {
             printf("Keyword    ");
         }
@@ -890,6 +963,8 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
     }
     else if(!pManager->reentry)
     {
+        status = TOKEN_SUCCESS;
+
         token = lexer_alloc_token();
         token->type = TOKEN_EOF;
         token->text = "EOF";
@@ -925,6 +1000,44 @@ GM_PUBLIC gm_bool_t lexer_run(gm_void_t)
 
     Token *token = GM_NULL;
 
+    // for( ; 1;)
+    // {
+    //     token = token_stream_next();
+    //     if(GM_NULL == token)
+    //     {
+    //         // GM_DEBUG(LEXER_TAG, "token token_stream_next fail\n");
+    //         break;
+    //     }
+    //     GM_DEBUG(LEXER_TAG, "token is %s\n", token->text);
+    // }
+
+    // token = token_stream_next();
+
+    // for(int i = 0; i < 5; i++)
+    // {
+    //     Token *token1 = token_stream_next();
+    //     if(GM_NULL == token1)
+    //     {
+    //         // GM_DEBUG(LEXER_TAG, "token token_stream_next fail\n");
+    //         break;
+    //     }
+    //     GM_DEBUG(LEXER_TAG, "token is %s\n", token1->text);
+    // }
+
+    // reset_cur_token(token);
+    // for( ; 1;)
+    // {
+    //     token = token_stream_next();
+    //     if(GM_NULL == token)
+    //     {
+    //         // GM_DEBUG(LEXER_TAG, "token token_stream_next fail\n");
+    //         break;
+    //     }
+    //     GM_DEBUG(LEXER_TAG, "token is %s\n", token->text);
+    // }
+
+    expect_token(TOKEN_INT);
+    expect_token(TOKEN_MAIN);
     for( ; 1;)
     {
         token = token_stream_next();
@@ -933,6 +1046,7 @@ GM_PUBLIC gm_bool_t lexer_run(gm_void_t)
             // GM_DEBUG(LEXER_TAG, "token token_stream_next fail\n");
             break;
         }
+        GM_DEBUG(LEXER_TAG, "token is %s\n", token->text);
     }
 
     token_stream_print();

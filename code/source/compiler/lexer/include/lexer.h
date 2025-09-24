@@ -8,6 +8,7 @@
 
 #define LEXER_TAG         "lexer"
 
+#define TOKEN_GEN_NUM           10
 #define TOKEN_KEYWORD_START     10
 
 
@@ -20,11 +21,13 @@ typedef enum {
     TOKEN_IDENTIFY,     //  标识符
 
     // 关键字
-    TOKEN_IF = TOKEN_KEYWORD_START,
+    TOKEN_MAIN = TOKEN_KEYWORD_START,
+
+    TOKEN_IF,
     TOKEN_ELSE,
 
     TOKEN_FOR,
-
+    TOKEN_WHILE,
     TOKEN_BREAK,
 
     TOKEN_INT,

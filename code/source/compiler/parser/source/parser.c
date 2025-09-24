@@ -4,7 +4,7 @@
 #include "DropLang.h"
 
 
-
+#if 0
 typedef enum
 {
     TOKEN_INT = 0,
@@ -1687,6 +1687,8 @@ gm_index_t parser_var(gm_char_t **text, gm_index_t* pi)
     // 识别出其他东西当成错误
     return -1;
 }
+
+#endif
 
 /********************** test *********************/
 

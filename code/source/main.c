@@ -26,6 +26,7 @@ int test(void)
     // parser();
     // semantic();
     lexer_run();
+    // parser();
     // ir_test();
     // asm_test();
 
