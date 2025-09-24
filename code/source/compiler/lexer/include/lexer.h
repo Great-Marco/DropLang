@@ -21,8 +21,8 @@ typedef enum {
     TOKEN_IDENTIFY,     //  标识符
 
     // 关键字
-    TOKEN_MAIN = TOKEN_KEYWORD_START,
-
+    // TOKEN_MAIN = ,
+    TOKEN_RETURN = TOKEN_KEYWORD_START,
     TOKEN_IF,
     TOKEN_ELSE,
 
@@ -31,7 +31,9 @@ typedef enum {
     TOKEN_BREAK,
 
     TOKEN_INT,
-    TOKEN_RETURN,
+    TOKEN_CHAR,
+    TOKEN_DOUBLE,
+   
 
     TOKEN_TYPEDEF,      // typedef
     TOKEN_STRUCT,       // struct
@@ -147,7 +149,15 @@ GM_INLINE gm_bool_t is_identify_prefix(gm_char_t ch)
 }
 
 
-
+GM_PUBLIC gm_bool_t lexer_init(gm_void_t);
+GM_PUBLIC gm_bool_t lexer_destroy(gm_void_t);
 GM_PUBLIC gm_bool_t lexer(FileManager *pManager);
+
+GM_PUBLIC Token* get_cur_token(gm_void_t);
+GM_PUBLIC Token* get_next_token(gm_void_t);
+GM_PUBLIC gm_bool_t expect_token(LEXER_TOKEN type);
+GM_PUBLIC gm_bool_t reset_cur_token(Token *current);
+GM_PUBLIC gm_bool_t token_is_base_type(LEXER_TOKEN type);
+
 
 #endif /* __LEXER_H__ */

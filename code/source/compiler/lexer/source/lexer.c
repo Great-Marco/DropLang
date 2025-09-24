@@ -13,7 +13,8 @@ GM_LOCAL gm_size_t g_column = 1;
 
 GM_LOCAL gm_char_t *keyword[] = 
 {
-    "main",
+    // "main",
+    "return",
     "if",
     "else",
 
@@ -22,7 +23,8 @@ GM_LOCAL gm_char_t *keyword[] =
     "break",
 
     "int",
-    "return",
+    "char",
+    "double",
 
 };
 
@@ -111,9 +113,8 @@ GM_PUBLIC gm_bool_t reset_cur_token(Token *current)
 }
 
 
-
 // 返回当前的token，并前进
-GM_PUBLIC Token* token_stream_next(gm_void_t)
+GM_PUBLIC Token* get_next_token(gm_void_t)
 {
     gm_bool_t status = GM_FALSE;
     Token *current = g_token_stream.token_current;
@@ -143,26 +144,9 @@ GM_PUBLIC Token* token_stream_next(gm_void_t)
 // 希望下一个token是type类型，符合就前进
 GM_PUBLIC gm_bool_t expect_token(LEXER_TOKEN type)
 {
-    gm_bool_t status = GM_FALSE;
-    if(GM_NULL == g_token_stream.token_current)
-    {
-        status = gen_tokens(TOKEN_GEN_NUM);
-        if(GM_FALSE == status)
-        {
-            // GM_DEBUG(LEXER_TAG, "gen_tokens fail\n");
-            return GM_FALSE;
-        }
-
-        if(g_token_stream.token_current->type == type)
-        {
-            g_token_stream.token_current = g_token_stream.token_current->next;
-            return GM_TRUE;
-        }
-    }
-
     if(g_token_stream.token_current->type == type)
     {
-        token_stream_next();
+        get_next_token();
         return GM_TRUE;
     }
 
@@ -170,19 +154,6 @@ GM_PUBLIC gm_bool_t expect_token(LEXER_TOKEN type)
     return GM_FALSE;
 }
 
-// 
-Token* token_stream_peek(gm_void_t)
-{
-    Token *t = g_token_stream.token_current;
-    gm_enum_t status = TOKEN_SUCCESS;
-    status = lexer(g_File);
-    if(TOKEN_SUCCESS == status)
-    {
-        return g_token_stream.token_tail;
-    }
-
-    return GM_NULL;
-}
 
 
 GM_LOCAL gm_bool_t token_stream_add(Token* token)
@@ -220,7 +191,7 @@ GM_LOCAL gm_bool_t token_stream_print(gm_void_t)
         {
             printf("Identify   ");
         }
-        else if(t->type >= TOKEN_MAIN && t->type <= TOKEN_STATIC)
+        else if(t->type >= TOKEN_RETURN && t->type <= TOKEN_STATIC)
         {
             printf("Keyword    ");
         }
@@ -244,7 +215,16 @@ GM_LOCAL gm_bool_t token_stream_print(gm_void_t)
     return GM_TRUE;
 }
 
+// 是否为基础类型
+GM_PUBLIC gm_bool_t token_is_base_type(LEXER_TOKEN type)
+{
+    if(TOKEN_INT <= type && type <= TOKEN_DOUBLE)
+    {
+        return GM_TRUE;
+    }
 
+    return GM_FALSE;
+}
 
 
 
@@ -991,8 +971,22 @@ GM_PUBLIC gm_bool_t lexer_init(gm_void_t)
 
     token_stream_init(&g_token_stream);
 
+    gm_bool_t status = gen_tokens(TOKEN_GEN_NUM);
+    if(GM_FALSE == status)
+    {
+        // GM_DEBUG(LEXER_TAG, "gen_tokens fail\n");
+        return GM_FALSE;
+    }
+
     return GM_TRUE;
 }
+
+GM_PUBLIC gm_bool_t lexer_destroy(gm_void_t)
+{
+    FileManager_Release(g_File);
+    token_stream_free(&g_token_stream);
+}
+
 
 GM_PUBLIC gm_bool_t lexer_run(gm_void_t)
 {
@@ -1002,23 +996,23 @@ GM_PUBLIC gm_bool_t lexer_run(gm_void_t)
 
     // for( ; 1;)
     // {
-    //     token = token_stream_next();
+    //     token = get_next_token();
     //     if(GM_NULL == token)
     //     {
-    //         // GM_DEBUG(LEXER_TAG, "token token_stream_next fail\n");
+    //         // GM_DEBUG(LEXER_TAG, "token get_next_token fail\n");
     //         break;
     //     }
     //     GM_DEBUG(LEXER_TAG, "token is %s\n", token->text);
     // }
 
-    // token = token_stream_next();
+    // token = get_next_token();
 
     // for(int i = 0; i < 5; i++)
     // {
-    //     Token *token1 = token_stream_next();
+    //     Token *token1 = get_next_token();
     //     if(GM_NULL == token1)
     //     {
-    //         // GM_DEBUG(LEXER_TAG, "token token_stream_next fail\n");
+    //         // GM_DEBUG(LEXER_TAG, "token get_next_token fail\n");
     //         break;
     //     }
     //     GM_DEBUG(LEXER_TAG, "token is %s\n", token1->text);
@@ -1027,23 +1021,23 @@ GM_PUBLIC gm_bool_t lexer_run(gm_void_t)
     // reset_cur_token(token);
     // for( ; 1;)
     // {
-    //     token = token_stream_next();
+    //     token = get_next_token();
     //     if(GM_NULL == token)
     //     {
-    //         // GM_DEBUG(LEXER_TAG, "token token_stream_next fail\n");
+    //         // GM_DEBUG(LEXER_TAG, "token get_next_token fail\n");
     //         break;
     //     }
     //     GM_DEBUG(LEXER_TAG, "token is %s\n", token->text);
     // }
 
     expect_token(TOKEN_INT);
-    expect_token(TOKEN_MAIN);
+    expect_token(TOKEN_IDENTIFY);
     for( ; 1;)
     {
-        token = token_stream_next();
+        token = get_next_token();
         if(GM_NULL == token)
         {
-            // GM_DEBUG(LEXER_TAG, "token token_stream_next fail\n");
+            // GM_DEBUG(LEXER_TAG, "token get_next_token fail\n");
             break;
         }
         GM_DEBUG(LEXER_TAG, "token is %s\n", token->text);
@@ -1052,7 +1046,6 @@ GM_PUBLIC gm_bool_t lexer_run(gm_void_t)
     token_stream_print();
     GM_DEBUG(LEXER_TAG, "token count = %d\n", g_token_stream.token_count);
 
-    FileManager_Release(g_File);
-    token_stream_free(&g_token_stream);
+    lexer_destroy();
 }
 

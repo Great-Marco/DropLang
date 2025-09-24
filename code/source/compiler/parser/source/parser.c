@@ -1,7 +1,11 @@
 
 
-#include "parser.h"
+// #include "parser.h"
 #include "DropLang.h"
+#include "gm_region.h"
+#include "lexer.h"
+
+#define PARSER_TAG       "parser"
 
 
 #if 0
@@ -1687,8 +1691,599 @@ gm_index_t parser_var(gm_char_t **text, gm_index_t* pi)
     // 识别出其他东西当成错误
     return -1;
 }
-
 #endif
+
+
+typedef enum
+{
+    STMT_VAR_DECL,      // 变量声明
+    STMT_TYPE_DEF,      // 类类型定义 (struct/union/enum)
+    STMT_FUNC_DECL_DEF, // 函数声明或者定义
+    STMT_FUNC_DECL,     // 函数声明
+    STMT_FUNC_DEF,      // 函数定义
+    STMT_TYPEDEF,       // typedef语句
+    STMT_EOF,           // 文件结束语句
+
+    STMT_UNKNOWN        // 未知类型（错误处理）
+} GlobalStmtType;
+
+// ast节点类型
+typedef enum
+{
+    ASTNODE_PROGRAME,           // 主程序，main
+    ASTNODE_VAR_DECL,           // 变量声明
+    ASTNODE_VAR_DEF,            // 变量定义
+    ASTNODE_VAR_REF,            // 变量引用
+
+    ASTNODE_FUNC_DECL,          // 函数声明
+    ASTNODE_FUNC_DEF,           // 函数定义
+    ASTNODE_FUNC_REF,           // 函数调用
+
+    ASTNODE_ASSIGN,             // 赋值语句
+
+
+    ASTNODE_TYPE_SPECIFIER,     // 类型说明符
+    ASTNODE_IDENTIFY,           // 声明符
+    ASTNODE_FUNC_PARAM_LIST,    // 参数列表
+    ASTNODE_BLOCK_STMT,         // 块语句
+
+    ASTNODE_INT_CONST,          // int常量
+    ASTNODE_CHAR_CONST,         // char常量
+    ASTNODE_DOUBLE_CONST,       // double常量
+
+} ASTNodeType;
+
+
+
+typedef struct astnode
+{
+    ASTNodeType node_type;
+    struct astnode *parent;
+    struct astnode *child;
+    gm_size_t child_num;
+} ASTNode;
+
+typedef struct func_node
+{
+    ASTNode *return_type;
+    ASTNode *func_name;
+    ASTNode *param_list;
+    ASTNode *blcok;
+} ast_func_node;
+
+typedef struct Declarator {
+    gm_char_t* name;            // 声明名称
+    // Type* type;            // 完整类型信息
+    gm_bool_t isFunction;       // 是否为函数声明符
+    gm_bool_t isVariable;
+    gm_bool_t isPointer;
+    gm_bool_t isArray;
+
+    gm_int8_t array_dis;
+    gm_int8_t pointer_dis;
+} Declarator;
+
+
+
+typedef struct parser
+{
+    gm_region_t *node_pool;
+    gm_size_t stmt_num;
+} Parser;
+
+Parser *g_parser = GM_NULL;
+
+GM_LOCAL gm_bool_t parse_type_specifier(Parser *parser);
+GM_LOCAL Declarator *parse_declarator(Parser *parser);
+
+Parser* parser_init(gm_void_t)
+{
+    Parser *p = GM_NULL;
+    p = (Parser*)GM_MALLOC(sizeof(Parser));
+    if(GM_NULL == p)
+    {
+        GM_DEBUG(PARSER_TAG, "p GM_MALLOC fail\n");
+        return p;
+    }
+
+    GM_MEMSET((gm_void_t*)p, 0, sizeof(Parser));
+
+    gm_region_t *r = GM_NULL;
+    r = gm_region_create(REGION_SIZE);
+    p->node_pool = r;
+
+    return p;
+}
+
+gm_bool_t parser_destory(Parser *p)
+{
+    GM_PARAM_CHECK(GM_NULL == p, GM_FALSE);
+    gm_region_destroy(p->node_pool);
+
+    return GM_TRUE;
+}
+
+ASTNode* create_astnode()
+{
+    ASTNode *n = GM_NULL;
+    n = (ASTNode*)gm_region_alloc(g_parser->node_pool, sizeof(ASTNode));
+    if(GM_NULL == n)
+    {
+        GM_DEBUG(PARSER_TAG, "n gm_region_alloc fail\n");
+        return GM_NULL;
+    }
+
+    GM_MEMSET((gm_void_t*)n, 0, sizeof(ASTNode));
+    return n;
+}
+
+Declarator* create_declarator()
+{
+    Declarator *d = GM_NULL;
+    d = (Declarator*)GM_MALLOC(sizeof(Declarator));
+    if(GM_NULL == d)
+    {
+        GM_DEBUG(PARSER_TAG, "d GM_MALLOC fail\n");
+        return GM_NULL;
+    }
+
+    GM_MEMSET((gm_void_t*)d, 0, sizeof(Declarator));
+    return d;
+}
+
+
+// 类型说明符解析
+GM_LOCAL gm_bool_t parse_type_specifier(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_FALSE);
+    Token *t = GM_NULL;
+    gm_bool_t status = GM_FALSE;
+    gm_bool_t is_base_type = GM_FALSE;
+
+    // 解析const, static等
+    for( ; ; )
+    {
+        t = get_cur_token();
+        if(GM_NULL == t)
+        {
+            GM_DEBUG(PARSER_TAG, "get_cur_token fail\n");
+            return GM_FALSE;
+        }
+
+        if(t->type == TOKEN_CONST)
+        {
+            get_next_token();
+        }
+        else if(t->type == TOKEN_STATIC)
+        {
+            get_next_token();
+        }
+        else
+        {
+            break;
+        }
+    }
+
+    // 检查类型，基础类型和用户定义类型
+    is_base_type = token_is_base_type(t->type);
+    if(is_base_type)
+    {
+        status = GM_TRUE;
+        get_next_token();
+    }
+    else if(t->type == TOKEN_IDENTIFY)
+    {
+        if(1)
+        {
+            // 检查是否为typedef类型, 需要查表
+            status = GM_TRUE;
+        }
+        else
+        {
+            status = GM_FALSE;
+            // 错误,使用了未定义类型
+            GM_DEBUG(PARSER_TAG, "unknow type name : %s\n", t->text);
+        }
+    }
+    else
+    {
+        status = GM_FALSE;
+        // 错误,没有类型
+        // GM_DEBUG(PARSER_TAG, "expect type specifier, but token is : %s\n", t->name);
+    }
+
+    return status;
+}
+
+// ​声明符解析，比如指针，数组，函数
+GM_LOCAL Declarator* parse_declarator(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    Declarator *d = GM_NULL;
+    Token *t = GM_NULL;
+    gm_char_t *name = GM_NULL;
+    gm_bool_t isFunction = GM_FALSE;
+    gm_bool_t isVariable = GM_FALSE;
+    gm_bool_t isPointer = GM_FALSE;
+    gm_bool_t isArray = GM_FALSE;
+
+    gm_int8_t array_dis = 0;
+    gm_int8_t pointer_dis = 0;;
+
+
+    // 1、解析前缀，尝试解析指针，可能没有
+    for( ; ; )
+    {
+        t = get_cur_token();
+        if(GM_NULL == t)
+        {
+            GM_DEBUG(PARSER_TAG, "get_cur_token fail\n");
+            return GM_NULL;
+        }
+
+        if(t->type == TOKEN_ASTERISK)
+        {
+            isPointer = GM_TRUE;
+            pointer_dis++;
+        }
+        else
+        {
+            break;
+        }
+    }
+
+    // 2、解析标识符，必须要有
+    if((t->type == TOKEN_IDENTIFY))
+    {
+        name = t->text;
+        get_next_token();
+    }
+    else
+    {
+        GM_DEBUG(PARSER_TAG, "expect a identify, but token is %s \n", t->text);
+        return GM_NULL;
+    }
+
+    // 3、解析后缀，尝试解析函数，数组，可能没有
+    t = get_cur_token();
+    if(GM_NULL == t)
+    {
+        GM_DEBUG(PARSER_TAG, "get_cur_token fail\n");
+        return GM_NULL;
+    }
+    if(t->type == TOKEN_LBRACKET)
+    {
+        isFunction = GM_TRUE;
+    }
+    else if(t->type == TOKEN_LPAREN)
+    {
+        isVariable = GM_TRUE;
+        isArray = GM_TRUE;
+    }
+    else if(t->type == TOKEN_SEMICOLON)
+    {
+        isVariable = GM_TRUE;
+    }
+
+    if(isFunction || isVariable)
+    {
+        d = create_declarator();
+        d->name = t->text;
+        d->isFunction = isFunction;
+        d->isVariable = isVariable;
+    }
+
+    return d;
+}
+
+
+ASTNode* parse_stmt_eof(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    ASTNode *n = GM_NULL;
+
+
+    return n;
+}
+
+ASTNode* parse_typedef_stmt(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    ASTNode *n = GM_NULL;
+
+
+    return n;
+}
+
+ASTNode* parse_type_declaration(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    ASTNode *n = GM_NULL;
+
+
+    return n;
+}
+
+ASTNode* parse_var_declaration(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    ASTNode *n = GM_NULL;
+
+
+    return n;
+}
+
+
+ASTNode* parse_func_declaration(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    ASTNode *n = GM_NULL;
+
+
+    return n;
+}
+
+ASTNode* parse_func_definition(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    ASTNode *n = GM_NULL;
+
+
+    return n;
+}
+
+
+ASTNode* parse_func_param_list(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    ASTNode *n = GM_NULL;
+
+    return n;
+}
+
+ASTNode* parse_block_stmt(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    ASTNode *n = GM_NULL;
+    Token *t = GM_NULL;
+
+    for( ; ; )
+    {
+        t = get_cur_token();
+        if(GM_NULL == t)
+        {
+            GM_DEBUG(PARSER_TAG, "get_cur_token fail\n");
+            return GM_NULL;
+        }
+
+        switch (t->type)
+        {
+            case TOKEN_IF:
+                break;
+            case TOKEN_FOR:
+                break;
+            case TOKEN_WHILE:
+                break;
+
+            break;
+        }
+
+
+    }
+
+
+
+    return n;
+}
+
+ASTNode* parse_func_declare_or_def(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    ASTNode *parent = GM_NULL;
+    ASTNode *child = GM_NULL;
+    Token *t = GM_NULL;
+    gm_bool_t status = GM_FALSE;
+
+    parent = create_astnode;
+
+    status = parse_type_specifier(parser);
+    if(GM_FALSE == status)
+    {
+        return GM_NULL;
+    }
+
+    status = expect_token(TOKEN_IDENTIFY);
+    if(GM_FALSE == status)
+    {
+        GM_DEBUG(PARSER_TAG, "expect a identify, but token is \"%s\"\n", get_cur_token()->text);
+        return GM_NULL;
+    }
+
+    status = expect_token(TOKEN_LBRACKET);
+    if(GM_FALSE == status)
+    {
+        GM_DEBUG(PARSER_TAG, "expect a \"(\", but token is \"%s\"\n", get_cur_token()->text);
+        return GM_NULL;
+    }
+
+    // 解析函数参数
+    child = parse_func_param_list(parser);
+    if(GM_NULL == child)
+    {
+        return GM_NULL;
+    }
+
+    t = expect_token(TOKEN_RBRACKET);
+    if(GM_NULL == t)
+    {
+        GM_DEBUG(PARSER_TAG, "expect a \")\", but token is \"%s\"\n", get_cur_token()->text);
+        return GM_NULL;
+    }
+
+    t = get_cur_token();
+    if(GM_NULL == t)
+    {
+        GM_DEBUG(PARSER_TAG, "get_cur_token fail\n");
+    }
+    if(t->type == TOKEN_SEMICOLON)
+    {
+        // 函数声明
+        child = create_astnode();
+    }
+    else if(t->type == TOKEN_LBRACE)
+    {
+        get_next_token();
+
+        // 函数定义,块语句解析
+        child = parse_block_stmt(parser);
+        if(GM_NULL == child)
+        {
+            return GM_NULL;
+        }
+
+        status = expect_token(TOKEN_RBRACE);
+        if(GM_FALSE == status)
+        {
+            GM_DEBUG(PARSER_TAG, "expect a \"}\", but token is \"%s\"\n", get_cur_token()->text);
+            return GM_NULL;
+        }
+
+    }
+
+    return parent;
+}
+
+
+GlobalStmtType indentify_global_stmt_type(Parser* parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    GlobalStmtType type = STMT_UNKNOWN;
+    Token *cur = GM_NULL;
+    Token *tmp = GM_NULL;
+    gm_bool_t status = GM_FALSE;
+    Declarator *d = GM_NULL;
+
+    cur = get_cur_token();
+    if(GM_NULL == cur)
+    {
+        GM_DEBUG(PARSER_TAG, "get_next_token fail\n");
+        return STMT_UNKNOWN;
+    }
+
+    if(cur->type == TOKEN_EOF)
+    {
+        return STMT_EOF;
+    }
+
+    if(cur->type == TOKEN_TYPEDEF)
+    {
+        return STMT_TYPEDEF;
+    }
+
+    if(cur->type == TOKEN_STRUCT || cur->type == TOKEN_ENUM)
+    {
+        return STMT_TYPE_DEF;
+    }
+
+    // 保存当前token;
+    tmp = cur;
+
+    status = parse_type_specifier(parser);
+    if(GM_FALSE == status)
+    {
+        return STMT_UNKNOWN;
+    }
+
+    d = parse_declarator(parser);
+    if(GM_NULL == d)
+    {
+        return STMT_UNKNOWN;
+    }
+
+    if(d->isFunction)
+    {
+        reset_cur_token(tmp);
+        return STMT_FUNC_DECL_DEF;
+    }
+    else if(d->isVariable)
+    {
+        reset_cur_token(tmp);
+        return STMT_VAR_DECL;
+    }
+
+    return STMT_UNKNOWN;
+}
+
+ASTNode *parse_global_stmt_type(Parser* parser, GlobalStmtType type)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+
+    ASTNode *n = GM_NULL;
+    switch(type)
+    {
+        case STMT_VAR_DECL:
+            n = parse_var_declaration(parser);
+            break;
+
+        case STMT_TYPE_DEF:
+            n = parse_type_declaration(parser);
+            break;
+
+        case STMT_FUNC_DECL_DEF:
+            n = parse_func_declare_or_def(parser);
+            break;
+
+        case STMT_TYPEDEF:
+            n = parse_typedef_stmt(parser);
+            break;
+
+        case STMT_EOF:
+            n = parse_stmt_eof(parser);
+            break;
+        
+        case STMT_UNKNOWN:
+            n = GM_NULL;
+            break;
+    }
+
+    return n;
+}
+
+
+gm_bool_t parser_print(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_FALSE);
+
+    GM_DEBUG(PARSER_TAG, "parser total stmt num = %d\n", parser->stmt_num);
+}
+
+gm_int32_t parse_program(gm_void_t)
+{
+    ASTNode *n = GM_NULL;
+    lexer_init();
+    g_parser = parser_init();
+
+    GlobalStmtType cur_type = STMT_UNKNOWN;
+
+    for( ; ; )
+    {
+        cur_type = indentify_global_stmt_type(g_parser);
+        n = parse_global_stmt_type(g_parser, cur_type);
+        if(GM_NULL == n)
+        {
+            break;
+        }
+        g_parser->stmt_num++;
+        GM_DEBUG(PARSER_TAG, "create astnode\n");
+    }
+
+    parser_print(g_parser);
+
+    parser_destory(g_parser);
+    lexer_destroy();
+}
+
+
 
 /********************** test *********************/
 
@@ -1696,26 +2291,7 @@ int parser(void)
 {
     GM_DEBUG(PARSER_TAG, "start\n");
 
-#if 0
-    gm_char_t *text[] = {"int", "a", ",", "b", ";"};
-
-    // 先识别出int
-    gm_index_t i = 0;
-    for(i = 0; i < sizeof(text) / sizeof(gm_char_t*); i++)
-    {
-        // 识别出int前缀，变量声明语句
-        if(!GM_STRCMP(text[i], "int"))
-        {
-            ++i;
-            parser_var(text, &i);
-        }
-        
-    }
-#else
     parse_program();
-
-#endif
-
 
     GM_DEBUG(PARSER_TAG, "finish\n");
     return 1;
