@@ -63,7 +63,7 @@ typedef struct gm_list*                 gm_list_p;
  * 
  * @return          空 
  */
-gm_inline void gm_list_init(gm_list_p p)
+GM_INLINE void gm_list_init(gm_list_p p)
 {
     p->next = p->prev = p;
 }
@@ -78,7 +78,7 @@ gm_inline void gm_list_init(gm_list_p p)
  * 
  * @return          空  
  */
-gm_inline void gm_list_insert_head(gm_list_p head, gm_list_p p)
+GM_INLINE void gm_list_insert_head(gm_list_p head, gm_list_p p)
 {
     p->next = head->next;
     p->prev = head;
@@ -96,7 +96,7 @@ gm_inline void gm_list_insert_head(gm_list_p head, gm_list_p p)
  * 
  * @return          空  
  */
-gm_inline void gm_list_insert_tail(gm_list_p head, gm_list_p p)
+GM_INLINE void gm_list_insert_tail(gm_list_p head, gm_list_p p)
 {
     p->next = head;
     p->prev = head->prev;
@@ -113,7 +113,7 @@ gm_inline void gm_list_insert_tail(gm_list_p head, gm_list_p p)
  * 
  * @return          空 
  */
-gm_inline void gm_list_remove(gm_list_p p)
+GM_INLINE void gm_list_remove(gm_list_p p)
 {
     p->next->prev = p->prev;
     p->prev->next = p->next;
@@ -129,7 +129,7 @@ gm_inline void gm_list_remove(gm_list_p p)
  * 
  * @return          空 
  */
-gm_inline gm_bool_t gm_list_isempty(gm_list_p p)
+GM_INLINE gm_bool_t gm_list_isempty(gm_list_p p)
 {
     return p->next == p;
 }

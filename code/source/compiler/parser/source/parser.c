@@ -1,11 +1,7 @@
 
 
-// #include "parser.h"
-#include "DropLang.h"
-#include "gm_region.h"
-#include "lexer.h"
+#include "parser.h"
 
-#define PARSER_TAG       "parser"
 
 
 #if 0
@@ -1693,7 +1689,7 @@ gm_index_t parser_var(gm_char_t **text, gm_index_t* pi)
 }
 #endif
 
-
+#if 0
 typedef enum
 {
     STMT_VAR_DECL,      // 变量声明
@@ -2285,13 +2281,55 @@ gm_int32_t parse_program(gm_void_t)
 
 
 
+#endif
 /********************** test *********************/
+
+Parser* g_parser = GM_NULL;
+
+Parser* parser_init(gm_void_t)
+{
+    Parser *p = GM_NULL;
+    p = (Parser*)GM_MALLOC(sizeof(Parser));
+    if(GM_NULL == p)
+    {
+        GM_DEBUG(PARSER_TAG, "p GM_MALLOC fail\n");
+        return p;
+    }
+
+    GM_MEMSET((gm_void_t*)p, 0, sizeof(Parser));
+
+    gm_region_t *r = GM_NULL;
+    r = gm_region_create(REGION_SIZE);
+    p->node_pool = r;
+
+    return p;
+}
+
+gm_bool_t parser_destory(Parser *p)
+{
+    GM_PARAM_CHECK(GM_NULL == p, GM_FALSE);
+    gm_region_destroy(p->node_pool);
+
+    return GM_TRUE;
+}
+
+gm_void_t* parser_alloc(gm_size_t size)
+{
+    return gm_region_alloc(g_parser->node_pool, size);
+}
+
 
 int parser(void)
 {
     GM_DEBUG(PARSER_TAG, "start\n");
 
-    parse_program();
+    // parse_program();
+
+    g_parser = parser_init();
+
+    ast_builder();
+
+    parser_destory(g_parser);
 
     GM_DEBUG(PARSER_TAG, "finish\n");
     return 1;
