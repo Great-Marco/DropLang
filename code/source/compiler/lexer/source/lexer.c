@@ -83,7 +83,8 @@ GM_LOCAL gm_bool_t gen_tokens(gm_size_t n)
     gm_index_t i = 0;
     gm_enum_t status = TOKEN_SUCCESS;
 
-    if(g_File->eof_reached)
+    if((GM_FALSE == g_File->reentry) &&
+       (GM_TRUE == g_File->eof_reached))
     {
         return GM_FALSE;
     }
@@ -137,6 +138,23 @@ GM_PUBLIC Token* get_next_token(gm_void_t)
 
     current = g_token_stream.token_current;
     g_token_stream.token_current = current->next;
+
+    // 最后一个current为空时，需要及时补充token
+    if(GM_NULL == current->next)
+    {
+        tail = g_token_stream.token_tail;
+        status = gen_tokens(TOKEN_GEN_NUM);
+        if(GM_FALSE == status)
+        {
+            // GM_DEBUG(LEXER_TAG, "gen_tokens fail\n");
+            return GM_NULL;
+        }
+
+        if(tail)
+        {
+            g_token_stream.token_current = tail->next;
+        }
+    }
 
     return current;
 }
@@ -907,6 +925,22 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
                 token_stream_add(token);
                 g_column++;
                 GM_DEBUG(LEXER_TAG, "get separator = \";\"\n");
+                break;
+            }
+
+            else if(tmp == '*')
+            {
+                pManager->buff_handle->pos++;
+                status = TOKEN_SUCCESS;
+
+                token = lexer_alloc_token();
+                token->type = TOKEN_ASTERISK;
+                token->char_data = '*';
+                token->text = "*";
+                token->text_len = 1;
+                token_stream_add(token);
+                g_column++;
+                GM_DEBUG(LEXER_TAG, "get separator = \"*\"\n");
                 break;
             }
 

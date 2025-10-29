@@ -32,6 +32,7 @@ typedef enum {
 
     TOKEN_INT,
     TOKEN_CHAR,
+    TOKEN_VOID,
     TOKEN_DOUBLE,
    
 
