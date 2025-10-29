@@ -5,7 +5,7 @@
 extern Parser *g_parser;
 
 // 创建基本的astnode
-astnode* create_astnode(ASTNODE_TYPE_E type)
+GM_PUBLIC astnode* create_astnode(ASTNODE_TYPE_E type)
 {
     astnode *n = GM_NULL;
     n = (astnode*)parser_alloc(sizeof(astnode));
@@ -22,7 +22,7 @@ astnode* create_astnode(ASTNODE_TYPE_E type)
 }
 
 // 创建带数据包装的astnode
-astnode* create_wrap_astnode(ASTNODE_TYPE_E type, gm_void_t *data)
+GM_PUBLIC astnode* create_wrap_astnode(ASTNODE_TYPE_E type, gm_void_t *data)
 {
     GM_PARAM_CHECK(GM_NULL == data, GM_NULL);
 
@@ -40,7 +40,7 @@ astnode* create_wrap_astnode(ASTNODE_TYPE_E type, gm_void_t *data)
 }
 
 
-astnode* create_container_node(ASTNODE_TYPE_E ast_type,
+GM_PUBLIC astnode* create_container_node(ASTNODE_TYPE_E ast_type,
     CONTAINER_TYPE_E c_type)
 {
     astnode *n = GM_NULL;
@@ -70,7 +70,7 @@ astnode* create_container_node(ASTNODE_TYPE_E ast_type,
 }
 
 
-gm_bool_t container_add_child(astnode* container, astnode* child)
+GM_PUBLIC gm_bool_t container_add_child(astnode* container, astnode* child)
 {
     GM_PARAM_CHECK(GM_NULL == child, GM_FALSE);
     GM_PARAM_CHECK(GM_NULL == container, GM_FALSE);
@@ -90,7 +90,7 @@ gm_bool_t container_add_child(astnode* container, astnode* child)
     return GM_TRUE;
 }
 
-gm_int32_t container_get_child_count(astnode* container)
+GM_PUBLIC gm_int32_t container_get_child_count(astnode* container)
 {
     GM_PARAM_CHECK(GM_NULL == container, -1);
 
@@ -105,22 +105,22 @@ gm_int32_t container_get_child_count(astnode* container)
 }
 
 
-astnode* create_program_node(gm_void_t)
+GM_PUBLIC astnode* create_program_node(gm_void_t)
 {
     return create_container_node(ASTNODE_PROGRAM, CONTAINER_PROGRAM);
 }
 
-astnode* create_param_list_node(gm_void_t)
+GM_PUBLIC astnode* create_param_list_node(gm_void_t)
 {
     return create_container_node(ASTNODE_PARAM_LIST, CONTAINER_PARAM_LIST);
 }
 
-astnode* create_block_stmt_node(gm_void_t)
+GM_PUBLIC astnode* create_block_stmt_node(gm_void_t)
 {
     return create_container_node(ASTNODE_BLOCK_STMT, CONTAINER_BLOCK_STMT);
 }
 
-ast_type_node* create_basic_type_node(BASIC_TYPE_E basic_type,
+GM_PUBLIC ast_type_node* create_basic_type_node(BASIC_TYPE_E basic_type,
     gm_char_t *type_name)
 {
     GM_PARAM_CHECK(GM_NULL == type_name, GM_NULL);
@@ -141,7 +141,7 @@ ast_type_node* create_basic_type_node(BASIC_TYPE_E basic_type,
     return n;
 }
 
-ast_type_node* create_pointer_type_node(ast_type_node* base_type)
+GM_PUBLIC ast_type_node* create_pointer_type_node(ast_type_node* base_type)
 {
     GM_PARAM_CHECK(GM_NULL == base_type, GM_NULL);
 
@@ -161,7 +161,7 @@ ast_type_node* create_pointer_type_node(ast_type_node* base_type)
     return n;
 }
 
-ast_type_node* create_array_type_node(ast_type_node* elem_type,
+GM_PUBLIC ast_type_node* create_array_type_node(ast_type_node* elem_type,
     gm_int32_t size)
 {
     GM_PARAM_CHECK(GM_NULL == elem_type, GM_NULL);
@@ -183,7 +183,7 @@ ast_type_node* create_array_type_node(ast_type_node* elem_type,
     return n;
 }
 
-ast_identifier_node* create_ast_identifier_node(gm_char_t* name)
+GM_PUBLIC GM_PUBLIC ast_identifier_node* create_ast_identifier_node(gm_char_t* name)
 {
     GM_PARAM_CHECK(GM_NULL == name, GM_NULL);
     ast_identifier_node* n = GM_NULL;
@@ -201,7 +201,7 @@ ast_identifier_node* create_ast_identifier_node(gm_char_t* name)
 }
 
 
-ast_var_decl_node* create_ast_var_decl_node(ast_type_node* var_type,
+GM_PUBLIC ast_var_decl_node* create_ast_var_decl_node(ast_type_node* var_type,
     ast_identifier_node* var_name, astnode* init_value)
 {
     GM_PARAM_CHECK(GM_NULL == var_type, GM_NULL);
@@ -223,9 +223,9 @@ ast_var_decl_node* create_ast_var_decl_node(ast_type_node* var_type,
     return n;
 }
 
-ast_func_decl_node* create_ast_func_decl_node(
+GM_PUBLIC ast_func_decl_node* create_ast_func_decl_node(
     ast_type_node* return_type, ast_identifier_node* func_name,
-    ast_container_node* params, astnode* body)
+    astnode* params, astnode* body)
 {
     GM_PARAM_CHECK(GM_NULL == return_type, GM_NULL);
     GM_PARAM_CHECK(GM_NULL == func_name, GM_NULL);
@@ -249,7 +249,7 @@ ast_func_decl_node* create_ast_func_decl_node(
 }
 
 
-ast_return_stmt_node* create_ast_return_stmt_node(astnode *expr)
+GM_PUBLIC ast_return_stmt_node* create_ast_return_stmt_node(astnode *expr)
 {
     ast_return_stmt_node* n = GM_NULL;
     n = (ast_return_stmt_node*)parser_alloc(sizeof(ast_return_stmt_node));
@@ -266,7 +266,7 @@ ast_return_stmt_node* create_ast_return_stmt_node(astnode *expr)
 }
 
 
-ast_unary_expr_node* create_ast_unary_expr_node(OPERATOR_TYPE_E op,
+GM_PUBLIC ast_unary_expr_node* create_ast_unary_expr_node(OPERATOR_TYPE_E op,
     astnode* operand)
 {
     GM_PARAM_CHECK(GM_NULL == operand, GM_NULL);
@@ -286,7 +286,7 @@ ast_unary_expr_node* create_ast_unary_expr_node(OPERATOR_TYPE_E op,
     return n;
 }
 
-ast_binary_expr_node* create_ast_binary_expr_node(OPERATOR_TYPE_E op,
+GM_PUBLIC ast_binary_expr_node* create_ast_binary_expr_node(OPERATOR_TYPE_E op,
     astnode* left, astnode* right)
 {
     GM_PARAM_CHECK(GM_NULL == left, GM_NULL);
@@ -309,7 +309,7 @@ ast_binary_expr_node* create_ast_binary_expr_node(OPERATOR_TYPE_E op,
 }
 
 
-ast_var_ref_node* create_ast_var_ref_node(ast_identifier_node* var)
+GM_PUBLIC ast_var_ref_node* create_ast_var_ref_node(ast_identifier_node* var)
 {
     GM_PARAM_CHECK(GM_NULL == var, GM_NULL);
 
@@ -327,7 +327,7 @@ ast_var_ref_node* create_ast_var_ref_node(ast_identifier_node* var)
     return n;
 }
 
-ast_func_call_node* create_ast_func_call_node(astnode* func,
+GM_PUBLIC ast_func_call_node* create_ast_func_call_node(astnode* func,
     ast_container_node* args)
 {
     GM_PARAM_CHECK(GM_NULL == func, GM_NULL);
@@ -349,7 +349,7 @@ ast_func_call_node* create_ast_func_call_node(astnode* func,
 }
 
 
-ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
+GM_PUBLIC ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
     astnode* array, astnode* index)
 {
     GM_PARAM_CHECK(GM_NULL == array, GM_NULL);
@@ -370,7 +370,7 @@ ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
     return n;
 }
 
-ast_literal_expr_node* create_literal_char_val(gm_char_t char_val)
+GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val)
 {
     ast_literal_expr_node* n = GM_NULL;
     n = (ast_literal_expr_node*)parser_alloc(sizeof(ast_literal_expr_node));
@@ -387,7 +387,7 @@ ast_literal_expr_node* create_literal_char_val(gm_char_t char_val)
     return n;
 }
 
-ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val)
+GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val)
 {
     ast_literal_expr_node* n = GM_NULL;
     n = (ast_literal_expr_node*)parser_alloc(sizeof(ast_literal_expr_node));
@@ -404,7 +404,7 @@ ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val)
     return n;
 }
 
-ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val)
+GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val)
 {
     ast_literal_expr_node* n = GM_NULL;
     n = (ast_literal_expr_node*)parser_alloc(sizeof(ast_literal_expr_node));
@@ -421,7 +421,7 @@ ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val)
     return n;
 }
 
-ast_literal_expr_node* create_literal_double_val(gm_double_t double_val)
+GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_val)
 {
     ast_literal_expr_node* n = GM_NULL;
     n = (ast_literal_expr_node*)parser_alloc(sizeof(ast_literal_expr_node));
@@ -461,7 +461,7 @@ gm_bool_t ast_builder_test()
     container_add_child(body, return_stmt_astnode);
 
     ast_func_decl_node* main_func = create_ast_func_decl_node(return_type,
-        func_name, (ast_container_node*)params, body);
+        func_name, params, body);
     astnode* main_func_astnode = create_wrap_astnode(ASTNODE_FUNCTION_DECL, main_func);
 
     // 将函数声明添加到程序
@@ -472,7 +472,7 @@ gm_bool_t ast_builder_test()
 }
 
 
-int ast_builder(void)
+GM_PUBLIC gm_bool_t ast_builder(gm_void_t)
 {
     GM_DEBUG(PARSER_TAG, "start\n");
 

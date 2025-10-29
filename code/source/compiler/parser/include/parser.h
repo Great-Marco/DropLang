@@ -15,6 +15,7 @@ typedef enum
 {
     STMT_VAR_DECL,      // 变量声明
     STMT_TYPE_DEF,      // 类类型定义 (struct/union/enum)
+    STMT_FUNC_DECL_DEF,
     STMT_FUNC_DECL,     // 函数声明
     STMT_FUNC_DEF,      // 函数定义
     STMT_TYPEDEF,       // typedef语句
@@ -78,7 +79,7 @@ typedef struct container_node
 // 基础类型定义
 typedef enum
 {
-    BASIC_INT,
+    BASIC_INT = TOKEN_INT,
     BASIC_CHAR,
     BASIC_VOID,
     BASIC_DOUBLE,
@@ -145,7 +146,7 @@ typedef struct func_decl_node
     ASTNODE_TYPE_E type;
     ast_type_node* return_type;
     ast_identifier_node* func_name;
-    ast_container_node* params;
+    astnode* params;
     astnode* body;
 } ast_func_decl_node;
 
@@ -299,21 +300,59 @@ typedef struct parser
 {
     gm_region_t *node_pool;
     gm_size_t size;
+    astnode* program;
+    gm_size_t stmt_num;
 } Parser;
 
 
 
 
-int parser(void);
+GM_PUBLIC gm_bool_t parser(gm_void_t);
 
 Parser* parser_init(gm_void_t);
 gm_bool_t parser_destory(Parser *p);
 gm_void_t* parser_alloc(gm_size_t size);
 
-int ast_builder(void);
+GM_PUBLIC gm_bool_t ast_builder(gm_void_t);
 
 
+/***********************ast function******************/
+GM_PUBLIC astnode* create_astnode(ASTNODE_TYPE_E type);
+GM_PUBLIC astnode* create_wrap_astnode(ASTNODE_TYPE_E type, gm_void_t *data);
+GM_PUBLIC astnode* create_container_node(ASTNODE_TYPE_E ast_type,
+    CONTAINER_TYPE_E c_type);
 
+GM_PUBLIC gm_bool_t container_add_child(astnode* container, astnode* child);
+GM_PUBLIC gm_int32_t container_get_child_count(astnode* container);
+GM_PUBLIC astnode* create_program_node(gm_void_t);
+GM_PUBLIC astnode* create_param_list_node(gm_void_t);
+GM_PUBLIC astnode* create_block_stmt_node(gm_void_t);
+GM_PUBLIC ast_type_node* create_basic_type_node(BASIC_TYPE_E basic_type,
+    gm_char_t *type_name);
+GM_PUBLIC ast_type_node* create_pointer_type_node(ast_type_node* base_type);
+GM_PUBLIC ast_type_node* create_array_type_node(ast_type_node* elem_type,
+    gm_int32_t size);
+
+GM_PUBLIC GM_PUBLIC ast_identifier_node* create_ast_identifier_node(gm_char_t* name);
+GM_PUBLIC ast_var_decl_node* create_ast_var_decl_node(ast_type_node* var_type,
+    ast_identifier_node* var_name, astnode* init_value);
+GM_PUBLIC ast_func_decl_node* create_ast_func_decl_node(
+    ast_type_node* return_type, ast_identifier_node* func_name,
+    ast_container_node* params, astnode* body);
+GM_PUBLIC ast_return_stmt_node* create_ast_return_stmt_node(astnode *expr);
+GM_PUBLIC ast_unary_expr_node* create_ast_unary_expr_node(OPERATOR_TYPE_E op,
+    astnode* operand);
+GM_PUBLIC ast_binary_expr_node* create_ast_binary_expr_node(OPERATOR_TYPE_E op,
+    astnode* left, astnode* right);
+GM_PUBLIC ast_var_ref_node* create_ast_var_ref_node(ast_identifier_node* var);
+GM_PUBLIC ast_func_call_node* create_ast_func_call_node(astnode* func,
+    ast_container_node* args);
+GM_PUBLIC ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
+    astnode* array, astnode* index);
+GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val);
+GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val);
+GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val);
+GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_val);
 
 
 #endif /* __PARSER_H__ */
