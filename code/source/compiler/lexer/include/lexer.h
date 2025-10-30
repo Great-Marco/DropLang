@@ -53,8 +53,9 @@ typedef enum {
     // 运算符
     TOKEN_ADD,          // +
     TOKEN_SUB,          // -
-    TOKEN_ASSIGN,       // =
     TOKEN_ASTERISK,     // *
+    TOKEN_DIV,          // /
+    TOKEN_ASSIGN,       // =
 
     // 分隔符
     TOKEN_LBRACKET,     // (
@@ -81,13 +82,13 @@ typedef struct token
 
     LEXER_TOKEN type;
 
-    union data
+    union token_data
     {
         gm_char_t   char_data;
         gm_char_t*  string_data;
         gm_int32_t  int_data;
         gm_double_t double_data;
-    };
+    } data;
 
     gm_char_t *text;            // 
     gm_size_t text_len;         // 

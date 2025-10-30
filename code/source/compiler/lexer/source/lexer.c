@@ -408,6 +408,20 @@ GM_LOCAL gm_enum_t handle_String(gm_char_t *buff, gm_size_t *offset,
     return ret_value;
 }
 
+GM_LOCAL gm_int32_t string2number(gm_char_t *buff, gm_size_t size)
+{
+    GM_PARAM_CHECK(GM_NULL == buff, 0);
+    gm_int32_t num = 0;
+    gm_char_t *p = buff;
+
+    for(gm_index_t i = 0; i < size; i++)
+    {
+        num = 10*num + p[i] - '0';
+    }
+
+    return num;
+}
+
 // 处理数字常量
 GM_LOCAL gm_enum_t handle_Number(gm_char_t *buff, gm_size_t *offset,
     gm_size_t start, gm_size_t end)
@@ -451,6 +465,7 @@ GM_LOCAL gm_enum_t handle_Number(gm_char_t *buff, gm_size_t *offset,
     token->type = TOKEN_INT_CONST;
     token->text = text;
     token->text_len = *offset;
+    token->data.int_data = string2number(text, *offset);
 
     token_stream_add(token);
 
@@ -805,7 +820,7 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 
                 token = lexer_alloc_token();
                 token->type = TOKEN_ASSIGN;
-                token->char_data = '=';
+                token->data.char_data = '=';
                 token->text = "=";
                 token->text_len = 1;
                 token_stream_add(token);
@@ -821,13 +836,29 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 
                 token = lexer_alloc_token();
                 token->type = TOKEN_ADD;
-                token->char_data = '+';
+                token->data.char_data = '+';
                 token->text = "+";
                 token->text_len = 1;
                 token_stream_add(token);
                 g_column++;
 
                 GM_DEBUG(LEXER_TAG, "get operator = \"+\"\n");
+                break;
+            }
+            else if(tmp == '-')
+            {
+                pManager->buff_handle->pos++;
+                status = TOKEN_SUCCESS;
+
+                token = lexer_alloc_token();
+                token->type = TOKEN_SUB;
+                token->data.char_data = '-';
+                token->text = "-";
+                token->text_len = 1;
+                token_stream_add(token);
+                g_column++;
+
+                GM_DEBUG(LEXER_TAG, "get operator = \"-\"\n");
                 break;
             }
 
@@ -838,7 +869,7 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 
                 token = lexer_alloc_token();
                 token->type = TOKEN_LBRACKET;
-                token->char_data = '(';
+                token->data.char_data = '(';
                 token->text = "(";
                 token->text_len = 1;
                 token_stream_add(token);
@@ -854,7 +885,7 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 
                 token = lexer_alloc_token();
                 token->type = TOKEN_RBRACKET;
-                token->char_data = ')';
+                token->data.char_data = ')';
                 token->text = ")";
                 token->text_len = 1;
                 token_stream_add(token);
@@ -870,7 +901,7 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 
                 token = lexer_alloc_token();
                 token->type = TOKEN_LBRACE;
-                token->char_data = '{';
+                token->data.char_data = '{';
                 token->text = "{";
                 token->text_len = 1;
                 token_stream_add(token);
@@ -886,7 +917,7 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 
                 token = lexer_alloc_token();
                 token->type = TOKEN_RBRACE;
-                token->char_data = '}';
+                token->data.char_data = '}';
                 token->text = "}";
                 token->text_len = 1;
                 token_stream_add(token);
@@ -902,7 +933,7 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 
                 token = lexer_alloc_token();
                 token->type = TOKEN_COMMA;
-                token->char_data = ',';
+                token->data.char_data = ',';
                 token->text = ",";
                 token->text_len = 1;
                 token_stream_add(token);
@@ -919,7 +950,7 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 
                 token = lexer_alloc_token();
                 token->type = TOKEN_SEMICOLON;
-                token->char_data = ';';
+                token->data.char_data = ';';
                 token->text = ";";
                 token->text_len = 1;
                 token_stream_add(token);
@@ -935,7 +966,7 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
 
                 token = lexer_alloc_token();
                 token->type = TOKEN_ASTERISK;
-                token->char_data = '*';
+                token->data.char_data = '*';
                 token->text = "*";
                 token->text_len = 1;
                 token_stream_add(token);
