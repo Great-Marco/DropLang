@@ -2,8 +2,6 @@
 
 #include "parser.h"
 
-extern Parser *g_parser;
-
 // 创建基本的astnode
 GM_PUBLIC astnode* create_astnode(ASTNODE_TYPE_E type)
 {

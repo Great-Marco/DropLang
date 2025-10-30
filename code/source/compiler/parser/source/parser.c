@@ -327,10 +327,105 @@ GM_LOCAL ast_type_node* parse_type_specifier_and_declarator(Parser *parser,
 }
 
 /********************* */
+// Expression -> Term (AddOp Term)*
+
+// 解析表达式的项
+astnode* parse_term(Parser *parser)
+{
+    GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    Token *t = GM_NULL;
+    ast_literal_expr_node *value = GM_NULL;
+    ast_identifier_node *ident = GM_NULL;
+    ast_var_ref_node *var_ref = GM_NULL;
+    astnode *n = GM_NULL;
+
+    t = get_cur_token();
+    if(t->type == TOKEN_INT_CONST)
+    {
+        get_next_token();
+        value = create_literal_int_val(t->data.int_data);
+        n = create_wrap_astnode(ASTNODE_LITERAL_EXPR, value);
+    }
+    else if(t->type == TOKEN_IDENTIFY)
+    {
+        get_next_token();
+        ident = create_ast_identifier_node(t->text);
+        var_ref = create_ast_var_ref_node(ident);
+        n = create_wrap_astnode(ASTNODE_VAR_REF, var_ref);
+    }
+    else
+    {
+        GM_DEBUG(PARSER_TAG, "expect a expr, but token is \"%s\"\n", get_cur_token()->text);
+    }
+
+    return n;
+}
+
+
+// 简单的表达式，识别常量，变量，运算
 astnode* parse_expression(Parser *parser)
 {
     GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
+    Token *t = GM_NULL;
+    gm_bool_t status = GM_FALSE;
     astnode *expr = GM_NULL;
+    astnode *expr_left = GM_NULL;
+    astnode *expr_right = GM_NULL;
+    ast_binary_expr_node *binary_expr = GM_NULL;
+
+    expr = parse_term(parser);
+    if(GM_NULL == expr)
+    {
+        GM_DEBUG(PARSER_TAG, "parse_term fail\n");
+        return GM_NULL;
+    }
+
+    for(;;)
+    {
+        t = get_cur_token();
+
+        if(t->type == TOKEN_ADD)
+        {
+            get_next_token();
+            expr_left = expr;   // 更新左边的表达式
+            expr_right = parse_term(parser);
+
+            binary_expr = create_ast_binary_expr_node(OP_ADD,
+                expr_left, expr_right);
+            expr = create_wrap_astnode(ASTNODE_BINARY_EXPR, binary_expr);
+
+            expr_right = GM_NULL;   // 右边表达式置空
+        }
+        else if(t->type == TOKEN_SUB)
+        {
+            get_next_token();
+            expr_left = expr;   // 更新左边的表达式
+            expr_right = parse_term(parser);
+
+            binary_expr = create_ast_binary_expr_node(OP_SUB,
+                expr_left, expr_right);
+            expr = create_wrap_astnode(ASTNODE_BINARY_EXPR, binary_expr);
+
+            expr_right = GM_NULL;   // 右边表达式置空
+        }
+        else if(t->type == TOKEN_ASSIGN)
+        {
+            get_next_token();
+            expr_left = expr;   // 更新左边的表达式
+            expr_right = parse_expression(parser);
+
+            binary_expr = create_ast_binary_expr_node(OP_ASSIGN,
+                expr_left, expr_right);
+            expr = create_wrap_astnode(ASTNODE_BINARY_EXPR, binary_expr);
+
+            expr_right = GM_NULL;   // 右边表达式置空
+
+        }
+        else
+        {
+            break;
+        }
+    }
 
     return expr;
 }
@@ -364,7 +459,6 @@ astnode* parse_while_stmt(Parser *parser)
     return while_astnode;
 }
 
-
 astnode* parse_return_stmt(Parser *parser)
 {
     GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -385,6 +479,13 @@ astnode* parse_return_stmt(Parser *parser)
     if(GM_NULL == expr_astnode)
     {
         GM_DEBUG(PARSER_TAG, "parse_expression fail\n");
+        return GM_NULL;
+    }
+
+    status = expect_token(TOKEN_SEMICOLON);
+    if(GM_FALSE == status)
+    {
+        GM_DEBUG(PARSER_TAG, "expect a \",\", but token is \"%s\"\n", get_cur_token()->text);
         return GM_NULL;
     }
 
@@ -452,6 +553,7 @@ astnode* parse_var_declaration(Parser *parser)
     t = get_cur_token();
     if(t->type == TOKEN_ASSIGN)
     {
+        get_next_token();
         init_value = parse_expression(parser);
         if(GM_NULL == init_value)
         {
@@ -471,7 +573,6 @@ astnode* parse_var_declaration(Parser *parser)
 
     return var_astnode;
 }
-
 
 astnode* parse_func_param_list(Parser *parser)
 {
@@ -527,13 +628,14 @@ astnode* parse_func_param_list(Parser *parser)
     return params;
 }
 
-
 astnode* parse_stmt_by_type(Parser *parser, Token *t)
 {
     GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
     GM_PARAM_CHECK(GM_NULL == t, GM_NULL);
 
     astnode *stmt_astnode = GM_NULL;
+    gm_bool_t status = GM_FALSE;
+
     // 语句关键字
     switch (t->type)
     {
@@ -548,6 +650,20 @@ astnode* parse_stmt_by_type(Parser *parser, Token *t)
             break;
         case TOKEN_RETURN:
             stmt_astnode = parse_return_stmt(parser);
+            break;
+        case TOKEN_INT:
+        case TOKEN_CHAR:
+            stmt_astnode = parse_var_declaration(parser);
+            break;
+        case TOKEN_INT_CONST:
+        case TOKEN_IDENTIFY:
+            stmt_astnode = parse_expression(parser);
+            status = expect_token(TOKEN_SEMICOLON);
+            if(GM_FALSE == status)
+            {
+                GM_DEBUG(PARSER_TAG, "expect a \",\", but token is \"%s\"\n", get_cur_token()->text);
+                return GM_NULL;
+            }
             break;
     }
 
@@ -577,7 +693,7 @@ astnode* parse_block_stmt(Parser *parser)
             break;
         }
 
-        parse_stmt_by_type(parser, t);
+        stmt_astnode = parse_stmt_by_type(parser, t);
 
         if(GM_NULL == stmt_astnode)
         {

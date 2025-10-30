@@ -101,7 +101,7 @@ typedef struct type_node
 
     gm_char_t *type_name;
 
-    union
+    union type_node_data
     {
         BASIC_TYPE_E basic_type;
 
@@ -118,8 +118,6 @@ typedef struct type_node
             gm_int32_t size;
         } array;
     } data;
-    
-
 } ast_type_node;
 
 
@@ -173,7 +171,7 @@ typedef struct if_stmt_node
 // 运算符枚举
 typedef enum
 {
-    OP_ADD,      // +
+    OP_ADD = TOKEN_ADD,      // +
     OP_SUB,      // -
     OP_MUL,      // *
     OP_DIV,      // /
@@ -261,7 +259,7 @@ typedef struct astnode
     gm_list_t list;
     ASTNODE_TYPE_E type;
 
-    union
+    union astnode_data
     {
         // 包装专用
         gm_void_t* wrap;

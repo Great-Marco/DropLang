@@ -1,8 +1,7 @@
 
-int a;
-char *string;
-
-int main(int a, char *b, double c)
+int main(int a, int b)
 {
-
+    int c = 1 + 2;
+    c = a + b - 3;
+    return c;
 }
