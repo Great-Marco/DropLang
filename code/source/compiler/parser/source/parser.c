@@ -165,7 +165,7 @@ GM_LOCAL gm_bool_t try_parse_declarator(Parser *parser, Declarator *d)
         isVariable = GM_TRUE;
         isArray = GM_TRUE;
     }
-    else if(t->type == TOKEN_SEMICOLON)
+    else if((t->type == TOKEN_SEMICOLON) || (t->type == TOKEN_ASSIGN))
     {
         isVariable = GM_TRUE;
     }
@@ -346,6 +346,13 @@ astnode* parse_term(Parser *parser)
         value = create_literal_int_val(t->data.int_data);
         n = create_wrap_astnode(ASTNODE_LITERAL_EXPR, value);
     }
+    else if(t->type == TOKEN_STRING_CONST)
+    {
+        get_next_token();
+        value = create_literal_string_val(t->data.string_data);
+        n = create_wrap_astnode(ASTNODE_LITERAL_EXPR, value);
+    }
+
     else if(t->type == TOKEN_IDENTIFY)
     {
         get_next_token();

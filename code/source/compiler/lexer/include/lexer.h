@@ -49,6 +49,7 @@ typedef enum {
     TOKEN_CHAR_CONST,
     TOKEN_FLOAT_CONST,
     TOKEN_DOUBLE_CONST,
+    TOKEN_STRING_CONST,
 
     // 运算符
     TOKEN_ADD,          // +

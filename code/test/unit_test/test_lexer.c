@@ -1,3 +1,5 @@
+int num = 0;
+char *string = "happyhero";
 
 int main(int a, int b)
 {

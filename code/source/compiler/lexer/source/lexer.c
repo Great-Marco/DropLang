@@ -404,6 +404,14 @@ GM_LOCAL gm_enum_t handle_String(gm_char_t *buff, gm_size_t *offset,
 
     GM_DEBUG(LEXER_TAG, "offset = %d, string = %s\n", *offset, string);
 
+    Token* token = lexer_alloc_token();
+    gm_char_t *text = gm_string_table_strdup(g_token_stream.string_pool, buff+start, *offset);
+    token->type = TOKEN_STRING_CONST;
+    token->text = text;
+    token->text_len = *offset;
+    token->data.string_data = text;
+
+    token_stream_add(token);
 
     return ret_value;
 }
