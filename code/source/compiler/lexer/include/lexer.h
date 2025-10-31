@@ -106,8 +106,6 @@ typedef struct token_stream
     Token *token_tail;
     gm_region_t *token_pool;
     gm_string_table_t *string_pool;
-
-
     gm_size_t token_count;
 
 } TokenStream;

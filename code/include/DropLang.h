@@ -39,6 +39,8 @@
 #define GM_FREE                         free
 #define GM_STRLEN                       strlen
 #define GM_STRCMP                       strcmp
+#define GM_STRCAT                       strcat
+#define GM_SPRINTF                      sprintf
 #define GM_MALLOC                       malloc
 #define GM_MEMSET                       memset
 #define GM_MEMCPY                       memcpy

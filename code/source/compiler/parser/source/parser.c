@@ -939,7 +939,7 @@ gm_int32_t parse_program(gm_void_t)
 /********************** test *********************/
 
 
-Parser* parser_init(gm_void_t)
+GM_PUBLIC Parser* parser_init(gm_void_t)
 {
     Parser *p = GM_NULL;
     p = (Parser*)GM_MALLOC(sizeof(Parser));
@@ -952,13 +952,16 @@ Parser* parser_init(gm_void_t)
     GM_MEMSET((gm_void_t*)p, 0, sizeof(Parser));
 
     gm_region_t *r = GM_NULL;
+    gm_string_table_t *t = GM_NULL;
     r = gm_region_create(REGION_SIZE);
+    t = gm_string_table_create();
     p->node_pool = r;
+    p->string_pool = t;
 
     return p;
 }
 
-gm_bool_t parser_destory(Parser *p)
+GM_PUBLIC gm_bool_t parser_destory(Parser *p)
 {
     GM_PARAM_CHECK(GM_NULL == p, GM_FALSE);
     gm_region_destroy(p->node_pool);
@@ -966,11 +969,15 @@ gm_bool_t parser_destory(Parser *p)
     return GM_TRUE;
 }
 
-gm_void_t* parser_alloc(gm_size_t size)
+GM_PUBLIC gm_void_t* parser_alloc(gm_size_t size)
 {
     return gm_region_alloc(g_parser->node_pool, size);
 }
 
+GM_PUBLIC gm_uint8_t* parser_string_alloc(gm_char_t *string, gm_int32_t length)
+{
+    return gm_string_table_strdup(g_parser->string_pool, string, length);
+}
 
 GM_PUBLIC gm_bool_t parser(gm_void_t)
 {

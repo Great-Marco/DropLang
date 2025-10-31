@@ -143,7 +143,9 @@ GM_PUBLIC ast_type_node* create_pointer_type_node(ast_type_node* base_type)
 {
     GM_PARAM_CHECK(GM_NULL == base_type, GM_NULL);
 
-    ast_type_node* n = GM_NULL;
+    ast_type_node *n = GM_NULL;
+    gm_char_t *type_name = GM_NULL;
+    gm_size_t type_name_len = 0;
     n = (ast_type_node*)parser_alloc(sizeof(ast_type_node));
     if(GM_NULL == n)
     {
@@ -151,9 +153,22 @@ GM_PUBLIC ast_type_node* create_pointer_type_node(ast_type_node* base_type)
         return n;
     }
 
+    type_name_len = strlen(base_type->type_name) + 1 + 1;
+    type_name = (gm_char_t*)GM_MALLOC(sizeof(gm_char_t) * type_name_len);
+    if(GM_NULL == type_name)
+    {
+        GM_DEBUG(PARSER_TAG, "type_name GM_MALLOC fail\n");
+        n->type_name = base_type->type_name;
+    }
+    else
+    {
+        GM_SPRINTF(type_name, "%s*", base_type->type_name);
+        n->type_name = parser_string_alloc(type_name, type_name_len);
+        GM_FREE(type_name);
+    }
+
     n->type = ASTNODE_TYPE;
     n->kind = TYPE_POINTER;
-    n->type_name = base_type->type_name;
     n->data.pointer.base_type = base_type;
 
     return n;
@@ -165,6 +180,8 @@ GM_PUBLIC ast_type_node* create_array_type_node(ast_type_node* elem_type,
     GM_PARAM_CHECK(GM_NULL == elem_type, GM_NULL);
 
     ast_type_node* n = GM_NULL;
+    gm_char_t *type_name = GM_NULL;
+    gm_size_t type_name_len = 0;
     n = (ast_type_node*)parser_alloc(sizeof(ast_type_node));
     if(GM_NULL == n)
     {
@@ -172,9 +189,22 @@ GM_PUBLIC ast_type_node* create_array_type_node(ast_type_node* elem_type,
         return n;
     }
 
+    type_name_len = strlen(elem_type->type_name) + 1 + 1;
+    type_name = (gm_char_t*)GM_MALLOC(sizeof(gm_char_t) * type_name_len);
+    if(GM_NULL == type_name)
+    {
+        GM_DEBUG(PARSER_TAG, "type_name GM_MALLOC fail\n");
+        n->type_name = elem_type->type_name;
+    }
+    else
+    {
+        GM_SPRINTF(type_name, "%s[]", elem_type->type_name);
+        n->type_name = parser_string_alloc(type_name, type_name_len);
+        GM_FREE(type_name);
+    }
+
     n->type = ASTNODE_TYPE;
     n->kind = TYPE_ARRAY;
-    n->type_name = elem_type->type_name; // 可增加[]
     n->data.array.elem_type = elem_type;
     n->data.array.size = size;
 

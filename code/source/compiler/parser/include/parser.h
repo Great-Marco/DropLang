@@ -4,6 +4,7 @@
 
 #include "DropLang.h"
 #include "gm_region.h"
+#include "gm_string.h"
 #include "gm_list.h"
 #include "lexer.h"
 
@@ -297,6 +298,7 @@ typedef struct astnode
 typedef struct parser
 {
     gm_region_t *node_pool;
+    gm_string_table_t *string_pool;
     gm_size_t size;
     astnode* program;
     gm_size_t stmt_num;
@@ -307,9 +309,10 @@ typedef struct parser
 
 GM_PUBLIC gm_bool_t parser(gm_void_t);
 
-Parser* parser_init(gm_void_t);
-gm_bool_t parser_destory(Parser *p);
-gm_void_t* parser_alloc(gm_size_t size);
+GM_PUBLIC Parser* parser_init(gm_void_t);
+GM_PUBLIC gm_bool_t parser_destory(Parser *p);
+GM_PUBLIC gm_void_t* parser_alloc(gm_size_t size);
+GM_PUBLIC gm_uint8_t* parser_string_alloc(gm_char_t *string, gm_int32_t length);
 
 GM_PUBLIC gm_bool_t ast_builder(gm_void_t);
 
