@@ -928,16 +928,11 @@ gm_int32_t parse_program(gm_void_t)
 
     parser_print(g_parser);
 
-    parser_destory(g_parser);
+    //parser_destroy(g_parser);
     lexer_destroy();
 
     return 0;
 }
-
-
-
-/********************** test *********************/
-
 
 GM_PUBLIC Parser* parser_init(gm_void_t)
 {
@@ -961,7 +956,7 @@ GM_PUBLIC Parser* parser_init(gm_void_t)
     return p;
 }
 
-GM_PUBLIC gm_bool_t parser_destory(Parser *p)
+GM_PUBLIC gm_bool_t parser_destroy(Parser *p)
 {
     GM_PARAM_CHECK(GM_NULL == p, GM_FALSE);
     gm_region_destroy(p->node_pool);
@@ -979,11 +974,35 @@ GM_PUBLIC gm_uint8_t* parser_string_alloc(gm_char_t *string, gm_int32_t length)
     return gm_string_table_strdup(g_parser->string_pool, string, length);
 }
 
-GM_PUBLIC gm_bool_t parser(gm_void_t)
+GM_PUBLIC gm_bool_t parser_analysis(Parser *parser)
 {
     GM_DEBUG(PARSER_TAG, "start\n");
+    GM_PARAM_CHECK(GM_NULL == parser, GM_FALSE);
 
-    parse_program();
+    astnode *n = GM_NULL;
+
+    g_parser = parser;
+    g_parser->program = create_program_node();
+
+    GlobalStmtType cur_type = STMT_UNKNOWN;
+
+    for( ; ; )
+    {
+        cur_type = indentify_global_stmt_type(g_parser);
+        n = parse_global_stmt_type(g_parser, cur_type);
+        if(GM_NULL == n)
+        {
+            break;
+        }
+
+        GM_DEBUG(PARSER_TAG, "create astnode\n");
+        g_parser->stmt_num++;
+        container_add_child(g_parser->program, n);
+    }
+
+    GM_DEBUG(PARSER_TAG, "ast tree build success\n\n");
+
+    parser_print(g_parser);
 
     GM_DEBUG(PARSER_TAG, "finish\n");
     return 1;

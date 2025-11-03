@@ -5,6 +5,7 @@
 #include "gm_pool.h"
 #include "lexer.h"
 #include "parser.h"
+#include "semantic.h"
 #include "ir_gen.h"
 #include "asm_gen.h"
 #include "linker.h"
@@ -12,8 +13,8 @@
 #define GM_TEST     1
 
 
-#define debug(tag, format, ...)  \
-    printf("%s [%s:%d] "format, tag, __FUNCTION__, __LINE__, ##__VA_ARGS__ );
+#define debug(format, ...)  \
+    printf("%s [%s:%d] "format, __FUNCTION__, __LINE__, ##__VA_ARGS__ );
 
 
 // #define BUFF_SIZE   4*1024
@@ -22,13 +23,37 @@ FileManager *pFile = GM_NULL;
 
 int test(void)
 {
-    // gm_debug_string();
-    // parser();
-    // semantic();
-    // lexer_run();
-    parser();
-    // ir_test();
-    // asm_test();
+    gm_bool_t status = GM_FALSE;
+    Parser *parser = GM_NULL;
+    semantic_context_t *semantic = GM_NULL;
+
+    do
+    {
+        lexer_init();
+        parser = parser_init();
+
+        status = parser_analysis(parser);
+        if(GM_FALSE == status)
+        {
+            debug("parser_analysis fail\n");
+            break;
+        }
+
+        semantic = semantic_init(parser->program);
+        semantic_analysis();
+
+    } while (0);
+
+    if(semantic)
+    {
+        semantic_destroy(semantic);
+    }
+    if(parser)
+    {
+        parser_destroy(parser);
+    }
+
+    lexer_destroy();
 
     return 0;
 }

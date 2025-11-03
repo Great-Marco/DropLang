@@ -114,6 +114,9 @@ GM_PUBLIC gm_uint8_t* gm_string_table_alloc(gm_string_table_t *table, gm_size_t 
 GM_PUBLIC gm_uint8_t* gm_string_table_strdup
     (gm_string_table_t *table, gm_char_t *string, gm_int32_t length);
 
+GM_PUBLIC gm_uint8_t* gm_string_table_find
+    (gm_string_table_t *table, gm_char_t *string, gm_int32_t length);
+
 gm_int32_t gm_debug_string(void);
 
 #endif /* __GM_STRING_H__ */

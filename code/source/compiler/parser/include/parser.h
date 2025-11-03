@@ -34,7 +34,7 @@ typedef enum
     ASTNODE_PARAM_LIST,     // 参数列表
     ASTNODE_BLOCK_STMT,     // 复合语句(代码块)
 
-    // 其他节点
+    // 基础节点
     ASTNODE_TYPE,           // 类型节点
     ASTNODE_IDENTIFIER,     // 标识符节点(仅用于声明)
 
@@ -268,7 +268,7 @@ typedef struct astnode
         // 容器节点
         ast_container_node* container;
 
-        // 其他节点
+        // 基础节点
         ast_type_node* type_node;
         ast_identifier_node* indentifier;
 
@@ -287,8 +287,8 @@ typedef struct astnode
         ast_var_ref_node* var_ref;
         ast_func_call_node* func_call;
 
-        ast_array_subsrcipt_node* array_subscript;
         ast_literal_expr_node* literal_expr;
+        ast_array_subsrcipt_node* array_subscript;
     } data;
 
 } astnode;
@@ -307,17 +307,17 @@ typedef struct parser
 
 
 
-GM_PUBLIC gm_bool_t parser(gm_void_t);
+GM_PUBLIC gm_bool_t parser_analysis(Parser *parser);
 
 GM_PUBLIC Parser* parser_init(gm_void_t);
-GM_PUBLIC gm_bool_t parser_destory(Parser *p);
+GM_PUBLIC gm_bool_t parser_destroy(Parser *parser);
 GM_PUBLIC gm_void_t* parser_alloc(gm_size_t size);
 GM_PUBLIC gm_uint8_t* parser_string_alloc(gm_char_t *string, gm_int32_t length);
 
 GM_PUBLIC gm_bool_t ast_builder(gm_void_t);
 
 
-/***********************ast function******************/
+/*********************** astnode builder ******************/
 GM_PUBLIC astnode* create_astnode(ASTNODE_TYPE_E type);
 GM_PUBLIC astnode* create_wrap_astnode(ASTNODE_TYPE_E type, gm_void_t *data);
 GM_PUBLIC astnode* create_container_node(ASTNODE_TYPE_E ast_type,
@@ -354,6 +354,37 @@ GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val);
 GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val);
 GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val);
 GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_val);
+
+
+// 访问者
+typedef struct ast_visitor
+{
+    // 容器节点
+    gm_bool_t (*visit_container) (ast_container_node* node, gm_void_t *context);
+
+    // 基础节点
+    gm_bool_t (*visit_type) (ast_type_node* node, gm_void_t *context);
+    gm_bool_t (*visit_indentifier) (ast_identifier_node* node, gm_void_t *context);
+
+    // 声明节点
+    gm_bool_t (*visit_var_decl) (ast_var_decl_node* node, gm_void_t *context);
+    gm_bool_t (*visit_func_decl) (ast_func_decl_node* node, gm_void_t *context);
+
+    // 语句节点
+    gm_bool_t (*visit_return_stmt) (ast_return_stmt_node* node, gm_void_t *context);
+    gm_bool_t (*visit_if_stmt) (ast_if_stmt_node* node, gm_void_t *context);
+
+    // 表达式节点
+    gm_bool_t (*visit_unary_expr) (ast_unary_expr_node* node, gm_void_t *context);
+    gm_bool_t (*visit_binary_expr) (ast_binary_expr_node* node, gm_void_t *context);
+    gm_bool_t (*visit_var_ref) (ast_var_ref_node* node, gm_void_t *context);
+    gm_bool_t (*visit_func_call) (ast_func_call_node* node, gm_void_t *context);
+    gm_bool_t (*visit_literal_expr) (ast_literal_expr_node* node, gm_void_t *context);
+
+} ast_visitor_t;
+
+GM_PUBLIC gm_bool_t astnode_visit(astnode* node,
+    ast_visitor_t* visitor, gm_void_t* context);
 
 
 #endif /* __PARSER_H__ */

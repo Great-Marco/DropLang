@@ -541,13 +541,40 @@ GM_PUBLIC gm_uint8_t* gm_string_table_strdup
     }
     else
     {
-        GM_DEBUG(UTILS_TAG, "find string return\n");
+        GM_DEBUG(UTILS_TAG, "find string and return\n");
     }
 
     return p_alloc;
 }
 
+GM_PUBLIC gm_uint8_t* gm_string_table_find
+    (gm_string_table_t *table, gm_char_t *string, gm_int32_t length)
+{
+    GM_PARAM_CHECK(GM_NULL == table, GM_NULL);
+    GM_PARAM_CHECK(GM_NULL == string, GM_NULL);
+    GM_PARAM_CHECK(0 >= length, GM_NULL);
 
+    gm_uint8_t *p_alloc = GM_NULL;
+    gm_string_hash_t *hash = GM_NULL;
+
+    // 计算哈希值
+    gm_uint32_t value = gm_hash_string(string, length);
+    gm_uint32_t index = value % STRING_HASH_TABLE_SIZE;
+
+    // 先从字符串驻留表进行哈希查找
+    hash = table->hash_table[index];
+    p_alloc = gm_string_hash_find(hash, string, length, value);
+    if(GM_NULL == p_alloc)
+    {
+        GM_DEBUG(UTILS_TAG, "cant not find string\n");
+    }
+    else
+    {
+        GM_DEBUG(UTILS_TAG, "find string and return\n");
+    }
+
+    return p_alloc;
+}
 
 
 gm_int32_t gm_debug_string(void)
