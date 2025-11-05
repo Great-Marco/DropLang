@@ -2,6 +2,7 @@
 #define __IR_GEN_H__
 
 #include "DropLang.h"
+#include "parser.h"
 
 #define IR_TAG      "ir"
 
@@ -48,9 +49,18 @@ typedef struct ir_function
 
 } IR_Function;
 
+typedef struct ir_context
+{
+    gm_size_t instruction_counts;   // 指令数量统计
+    astnode *root;
+    ast_visitor_t *visitor;
+} ir_context_t;
 
 
 
-int ir_test(void);
+GM_PUBLIC ir_context_t* ir_code_init(astnode *root);
+GM_PUBLIC gm_bool_t ir_code_gen(ir_context_t *context);
+GM_PUBLIC gm_bool_t ir_code_destroy(ir_context_t *context);
+GM_PUBLIC gm_bool_t ir_code_output(ir_context_t *context);
 
 #endif /* __IR_GEN_H__ */

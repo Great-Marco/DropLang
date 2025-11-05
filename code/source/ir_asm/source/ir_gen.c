@@ -2,6 +2,7 @@
 
 #include "ir_gen.h"
 
+#if 0
 GM_LOCAL IR_Instruction* ir_instruction_create(gm_char_t *dst, gm_char_t *src1, gm_char_t *src2)
 {
     // GM_PARAM_CHECK(GM_NULL == dst, GM_NULL);
@@ -188,4 +189,179 @@ int ir_test(void)
 
     GM_DEBUG(IR_TAG, "finish\n");
     return 1;
+}
+#endif
+
+ir_context_t* g_ir_context = GM_NULL;
+
+gm_bool_t ir_visit_container(ast_container_node* node, gm_void_t *context);
+gm_bool_t ir_visit_type(ast_type_node* node, gm_void_t *context);
+gm_bool_t ir_visit_indentifier(ast_identifier_node* node, gm_void_t *context);
+gm_bool_t ir_visit_var_decl(ast_var_decl_node* node, gm_void_t *context);
+gm_bool_t ir_visit_func_decl(ast_func_decl_node* node, gm_void_t *context);
+gm_bool_t ir_visit_return_stmt(ast_return_stmt_node* node, gm_void_t *context);
+gm_bool_t ir_visit_if_stmt(ast_if_stmt_node* node, gm_void_t *context);
+gm_bool_t ir_visit_unary_expr(ast_unary_expr_node* node, gm_void_t *context);
+gm_bool_t ir_visit_binary_expr(ast_binary_expr_node* node, gm_void_t *context);
+gm_bool_t ir_visit_var_ref(ast_var_ref_node* node, gm_void_t *context);
+gm_bool_t ir_visit_func_call(ast_func_call_node* node, gm_void_t *context);
+gm_bool_t ir_visit_literal_expr(ast_literal_expr_node* node, gm_void_t *context);
+
+
+// 定义中间代码生成的访问者
+ast_visitor_t g_ir_visitor =
+{
+    .visit_container = ir_visit_container,
+    .visit_type = ir_visit_type,
+    .visit_indentifier = ir_visit_indentifier,
+    .visit_var_decl = ir_visit_var_decl,
+    .visit_func_decl = ir_visit_func_decl,
+    .visit_return_stmt = ir_visit_return_stmt,
+    .visit_if_stmt = ir_visit_if_stmt,
+    .visit_unary_expr = ir_visit_unary_expr,
+    .visit_binary_expr = ir_visit_binary_expr,
+    .visit_var_ref = ir_visit_var_ref,
+    .visit_func_call = ir_visit_func_call,
+    .visit_literal_expr = ir_visit_literal_expr,
+};
+
+
+gm_bool_t ir_visit_container(ast_container_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+
+gm_bool_t ir_visit_type(ast_type_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+
+gm_bool_t ir_visit_indentifier(ast_identifier_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+
+gm_bool_t ir_visit_var_decl(ast_var_decl_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+
+gm_bool_t ir_visit_func_decl(ast_func_decl_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+
+gm_bool_t ir_visit_return_stmt(ast_return_stmt_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+
+gm_bool_t ir_visit_if_stmt(ast_if_stmt_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+
+gm_bool_t ir_visit_unary_expr(ast_unary_expr_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+gm_bool_t ir_visit_binary_expr(ast_binary_expr_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+gm_bool_t ir_visit_var_ref(ast_var_ref_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+
+gm_bool_t ir_visit_func_call(ast_func_call_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+
+gm_bool_t ir_visit_literal_expr(ast_literal_expr_node* node, gm_void_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == node, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    return GM_TRUE;
+}
+
+GM_PUBLIC gm_bool_t ir_code_output(ir_context_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+
+    return GM_TRUE;
+}
+
+
+GM_PUBLIC ir_context_t* ir_code_init(astnode *root)
+{
+    GM_PARAM_CHECK(GM_NULL == root, GM_NULL);
+
+    ir_context_t *ctx = GM_NULL;
+
+    ctx = (ir_context_t*)GM_MALLOC(sizeof(ir_context_t));
+    if(GM_NULL == ctx)
+    {
+        GM_DEBUG(IR_TAG, "ctx GM_MALLOC fail\n");
+        return GM_NULL;
+    }
+
+    return ctx;
+}
+
+GM_PUBLIC gm_bool_t ir_code_gen(ir_context_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    gm_bool_t status = GM_FALSE;
+    g_ir_context = context;
+
+
+    return status;
+}
+
+GM_PUBLIC gm_bool_t ir_code_destroy(ir_context_t *context)
+{
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+
+    GM_FREE(context);
+    g_ir_context = GM_NULL;
+
+    return GM_FALSE;
 }

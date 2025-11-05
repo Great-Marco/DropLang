@@ -60,10 +60,10 @@ GM_PUBLIC gm_bool_t scope_add_symbol(scope *s, symbol_entry *entry);
 GM_PUBLIC symbol_entry* scope_alloc_symbol_entry(scope* scope);
 GM_PUBLIC symbol_entry* current_scope_find_symbol(scope* s, gm_char_t *name);
 
-GM_PUBLIC gm_bool_t semantic_analysis(gm_void_t);
-
 GM_PUBLIC semantic_context_t* semantic_init(astnode *root);
+GM_PUBLIC gm_bool_t semantic_analysis(semantic_context_t *context);
 GM_PUBLIC gm_bool_t semantic_destroy(semantic_context_t *context);
+
 
 
 #endif /* __SEMANTIC_H__ */

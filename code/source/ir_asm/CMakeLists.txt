@@ -10,6 +10,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 include_directories(
     ${CODE_PATH}/include
     ${CODE_PATH}/source/ir_asm/include
+    ${CODE_PATH}/source/compiler/parser/include
 )
 
 

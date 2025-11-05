@@ -26,6 +26,7 @@ int test(void)
     gm_bool_t status = GM_FALSE;
     Parser *parser = GM_NULL;
     semantic_context_t *semantic = GM_NULL;
+    ir_context_t *ir = GM_NULL;
 
     do
     {
@@ -40,7 +41,10 @@ int test(void)
         }
 
         semantic = semantic_init(parser->program);
-        semantic_analysis();
+        semantic_analysis(semantic);
+
+        ir = ir_code_init(parser->program);
+
 
     } while (0);
 
@@ -51,6 +55,11 @@ int test(void)
     if(parser)
     {
         parser_destroy(parser);
+    }
+
+    if(ir)
+    {
+        ir_code_destroy(ir);
     }
 
     lexer_destroy();

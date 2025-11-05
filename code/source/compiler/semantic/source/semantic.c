@@ -3,7 +3,6 @@
 #include "semantic.h"
 #include "gm_string.h"
 
-extern Parser *g_parser;
 semantic_context_t* g_semantic_context = GM_NULL;
 
 gm_bool_t semantic_visit_container(ast_container_node* node, gm_void_t *context);
@@ -291,6 +290,7 @@ GM_PUBLIC gm_bool_t semantic_destroy(semantic_context_t *context)
     GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
 
     GM_FREE(context);
+    g_semantic_context = GM_NULL;
 
     return GM_TRUE;
 }
@@ -298,20 +298,20 @@ GM_PUBLIC gm_bool_t semantic_destroy(semantic_context_t *context)
 
 
 // 语义分析
-GM_PUBLIC gm_bool_t semantic_analysis()
+GM_PUBLIC gm_bool_t semantic_analysis(semantic_context_t *semantic)
 {
+    GM_PARAM_CHECK(GM_NULL == semantic, GM_FALSE);
+
     GM_DEBUG(SMTC_TAG, "start\n");
     gm_bool_t status = GM_FALSE;
 
-    g_semantic_context = semantic_init(g_parser->program);
+    g_semantic_context = semantic;
 
     status = semantic_visit_start(g_semantic_context);
     if(GM_FALSE == status)
     {
         GM_DEBUG(SMTC_TAG, "semantic_visit_start error\n");
     }
-
-    semantic_destroy(g_semantic_context);
 
     GM_DEBUG(SMTC_TAG, "finish\n");
 
