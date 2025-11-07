@@ -58,6 +58,7 @@ GM_PUBLIC scope* enter_new_scope(scope *s, gm_char_t *name);
 GM_PUBLIC gm_bool_t check_redefinition(scope *s, gm_char_t *name);
 GM_PUBLIC gm_bool_t scope_add_symbol(scope *s, symbol_entry *entry);
 GM_PUBLIC symbol_entry* scope_alloc_symbol_entry(scope* scope);
+GM_PUBLIC symbol_entry* scope_find_symbol(scope *s, gm_char_t *name);
 GM_PUBLIC symbol_entry* current_scope_find_symbol(scope* s, gm_char_t *name);
 
 GM_PUBLIC semantic_context_t* semantic_init(astnode *root);

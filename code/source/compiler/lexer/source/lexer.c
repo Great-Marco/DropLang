@@ -387,20 +387,17 @@ GM_LOCAL gm_enum_t handle_String(gm_char_t *buff, gm_size_t *offset,
         }
     }
 
-    if(i < end && buff[i] == '\"')
+    if((i >= end) || (buff[i] != '\"'))
     {
-        ret_value = TOKEN_SUCCESS;
-    }
-    else
-    {
-        ret_value = TOKEN_UNFINISH;
+        return TOKEN_UNFINISH;
     }
 
     *offset = i - start + 1;
 
     gm_char_t string[100] = {0};
 
-    GM_MEMCPY(string, buff+start, *offset);
+    // 减去双引号
+    GM_MEMCPY(string, buff+start+1, *offset-2);
 
     GM_DEBUG(LEXER_TAG, "offset = %d, string = %s\n", *offset, string);
 
@@ -413,7 +410,7 @@ GM_LOCAL gm_enum_t handle_String(gm_char_t *buff, gm_size_t *offset,
 
     token_stream_add(token);
 
-    return ret_value;
+    return TOKEN_SUCCESS;
 }
 
 GM_LOCAL gm_int32_t string2number(gm_char_t *buff, gm_size_t size)
@@ -728,14 +725,14 @@ gm_bool_t handle_file_buff_last_word(FileManager *pManager)
         {
             // buff_remain == 0, 说明源文件分析完成了
             pManager->reentry = GM_FALSE;
-            GM_DEBUG(LEXER_TAG, "source parse success\n");
+            // GM_DEBUG(LEXER_TAG, "source lexer success!\n");
         }
         else
         {
             // buff_remain > 0, 说明源文件中末尾有单词没有正确结束
             status = TOKEN_ERROR;
             pManager->reentry = GM_FALSE;
-            GM_DEBUG(LEXER_TAG, "source parse fail\n");
+            GM_DEBUG(LEXER_TAG, "source lexer fail!\n");
         }
     }
 
@@ -1023,8 +1020,8 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
         token->text = "EOF";
         token->text_len = 3;
         token_stream_add(token);
-        GM_DEBUG(LEXER_TAG, "parse done\n");
-     }
+        GM_DEBUG(LEXER_TAG, "source lexer success!\n\n");
+    }
 
     // 词法分析有错误，停止分析，打印错误信息
     if(TOKEN_ERROR == status)

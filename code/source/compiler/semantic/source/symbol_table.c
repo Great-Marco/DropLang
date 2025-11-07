@@ -129,9 +129,9 @@ GM_PUBLIC symbol_entry* scope_find_symbol(scope *s, gm_char_t *name)
             entry = gm_list_entry(pos, symbol_entry, list);
             if(entry)
             {
-                if(!GM_STRCMP(name, entry->name));
+                if(!GM_STRCMP(name, entry->name))
                 {
-                    GM_DEBUG(SMTC_TAG, "find %s in scope %d\n", name, level);
+                    GM_DEBUG(SMTC_TAG, "find '%s' in scope %d\n", name, level);
                     return entry;
                 }
             }
@@ -161,7 +161,7 @@ GM_PUBLIC symbol_entry* current_scope_find_symbol(scope* s, gm_char_t *name)
         {
             if(!GM_STRCMP(name, entry->name))
             {
-                GM_DEBUG(SMTC_TAG, "find %s in current scope %d\n", name, find_scope->level);
+                GM_DEBUG(SMTC_TAG, "find '%s' in current scope %d\n", name, find_scope->level);
                 return entry;
             }
         }
