@@ -47,6 +47,8 @@ typedef struct semantic_context
     astnode *root;              // 抽象语法树根节点
     ast_visitor_t *visitor;     // 语义分析的访问者
     symbol_table *table;        // 符号表
+    ast_type_node *current_return_type; // 专用于函数返回值类型判断
+    gm_size_t error_count;
 } semantic_context_t;
 
 

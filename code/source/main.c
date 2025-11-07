@@ -14,7 +14,7 @@
 
 
 #define debug(format, ...)  \
-    printf("%s [%s:%d] "format, __FUNCTION__, __LINE__, ##__VA_ARGS__ );
+    printf("[%s:%d] "format, __FUNCTION__, __LINE__, ##__VA_ARGS__ );
 
 
 // #define BUFF_SIZE   4*1024

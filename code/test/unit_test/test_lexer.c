@@ -1,9 +1,8 @@
-int num = 0;
-char *string = "happyhero";
 
 int main(int a, int b)
 {
-    int c = 1 + 2;
-    c = a + b - 3;
-    return c;
+    char *p = "happyhero";
+    char a1;
+    char b1;
+    return a1 + b1;
 }

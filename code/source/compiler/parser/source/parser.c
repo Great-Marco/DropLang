@@ -85,7 +85,7 @@ GM_LOCAL gm_bool_t try_parse_type_specifier(Parser *parser)
         {
             status = GM_FALSE;
             // 错误,使用了未定义类型
-            GM_DEBUG(PARSER_TAG, "unknow type name : %s\n", t->text);
+            GM_DEBUG(PARSER_TAG, "Error: unknow type name: '%s'\n", t->text);
         }
     }
     else
@@ -145,7 +145,7 @@ GM_LOCAL gm_bool_t try_parse_declarator(Parser *parser, Declarator *d)
     }
     else
     {
-        GM_DEBUG(PARSER_TAG, "expect a identify, but token is %s \n", t->text);
+        GM_DEBUG(PARSER_TAG, "Error: expect a identify, but token is '%s'\n", t->text);
         return GM_FALSE;
     }
 
@@ -233,7 +233,7 @@ GM_LOCAL ast_type_node* parse_type_specifier_and_declarator(Parser *parser,
     is_base_type = token_is_base_type(t->type);
     if(is_base_type)
     {
-        specifier_type = create_basic_type_node(t->type, t->text);
+        specifier_type = create_basic_type_node_from_pool(t->type);
 
         get_next_token();
     }
@@ -248,7 +248,7 @@ GM_LOCAL ast_type_node* parse_type_specifier_and_declarator(Parser *parser,
         {
             *status = GM_FALSE;
             // 错误,使用了未定义类型
-            GM_DEBUG(PARSER_TAG, "unknow type name : %s\n", t->text);
+            GM_DEBUG(PARSER_TAG, "Error: unknow type name: '%s'\n", t->text);
             return GM_NULL;
         }
     }
@@ -291,7 +291,7 @@ GM_LOCAL ast_type_node* parse_type_specifier_and_declarator(Parser *parser,
     }
     else
     {
-        GM_DEBUG(PARSER_TAG, "expect a identify, but token is %s \n", t->text);
+        GM_DEBUG(PARSER_TAG, "Error: expect a identify, but token is %s \n", t->text);
         return GM_FALSE;
     }
 
@@ -362,7 +362,7 @@ astnode* parse_term(Parser *parser)
     }
     else
     {
-        GM_DEBUG(PARSER_TAG, "expect a expr, but token is \"%s\"\n", get_cur_token()->text);
+        GM_DEBUG(PARSER_TAG, "Error: expect a expr, but token is '%s'\n", get_cur_token()->text);
     }
 
     return n;
@@ -378,6 +378,7 @@ astnode* parse_expression(Parser *parser)
     astnode *expr = GM_NULL;
     astnode *expr_left = GM_NULL;
     astnode *expr_right = GM_NULL;
+    ast_type_node *expr_type = GM_NULL;
     ast_binary_expr_node *binary_expr = GM_NULL;
 
     expr = parse_term(parser);
@@ -399,6 +400,12 @@ astnode* parse_expression(Parser *parser)
 
             binary_expr = create_ast_binary_expr_node(OP_ADD,
                 expr_left, expr_right);
+
+            expr_type = infer_binary_expr_node(binary_expr);
+            if(expr_type)
+            {
+                binary_expr->expr_type = expr_type;
+            }
             expr = create_wrap_astnode(ASTNODE_BINARY_EXPR, binary_expr);
 
             expr_right = GM_NULL;   // 右边表达式置空
@@ -411,6 +418,12 @@ astnode* parse_expression(Parser *parser)
 
             binary_expr = create_ast_binary_expr_node(OP_SUB,
                 expr_left, expr_right);
+
+            expr_type = infer_binary_expr_node(binary_expr);
+            if(expr_type)
+            {
+                binary_expr->expr_type = expr_type;
+            }
             expr = create_wrap_astnode(ASTNODE_BINARY_EXPR, binary_expr);
 
             expr_right = GM_NULL;   // 右边表达式置空
@@ -423,15 +436,21 @@ astnode* parse_expression(Parser *parser)
 
             binary_expr = create_ast_binary_expr_node(OP_ASSIGN,
                 expr_left, expr_right);
+
+            expr_type = infer_binary_expr_node(binary_expr);
+            if(expr_type)
+            {
+                binary_expr->expr_type = expr_type;
+            }
             expr = create_wrap_astnode(ASTNODE_BINARY_EXPR, binary_expr);
 
             expr_right = GM_NULL;   // 右边表达式置空
-
         }
         else
         {
             break;
         }
+
     }
 
     return expr;
@@ -478,7 +497,7 @@ astnode* parse_return_stmt(Parser *parser)
     status = expect_token(TOKEN_RETURN);
     if(GM_FALSE == status)
     {
-        GM_DEBUG(PARSER_TAG, "expect \"return\", but token is \"%s\"\n", get_cur_token()->text);
+        GM_DEBUG(PARSER_TAG, "Error: expect 'return', but token is '%s'\n", get_cur_token()->text);
         return GM_NULL;
     }
 
@@ -492,7 +511,7 @@ astnode* parse_return_stmt(Parser *parser)
     status = expect_token(TOKEN_SEMICOLON);
     if(GM_FALSE == status)
     {
-        GM_DEBUG(PARSER_TAG, "expect a \",\", but token is \"%s\"\n", get_cur_token()->text);
+        GM_DEBUG(PARSER_TAG, "Error: expect a ',', but token is '%s'\n", get_cur_token()->text);
         return GM_NULL;
     }
 
@@ -571,7 +590,7 @@ astnode* parse_var_declaration(Parser *parser)
     status = expect_token(TOKEN_SEMICOLON);
     if(GM_FALSE == status)
     {
-        GM_DEBUG(PARSER_TAG, "expect a \";\", but token is \"%s\"\n", get_cur_token()->text);
+        GM_DEBUG(PARSER_TAG, "Error: expect a ';', but token is '%s'\n", get_cur_token()->text);
         return GM_NULL;
     }
 
@@ -668,7 +687,7 @@ astnode* parse_stmt_by_type(Parser *parser, Token *t)
             status = expect_token(TOKEN_SEMICOLON);
             if(GM_FALSE == status)
             {
-                GM_DEBUG(PARSER_TAG, "expect a \",\", but token is \"%s\"\n", get_cur_token()->text);
+                GM_DEBUG(PARSER_TAG, "Error: expect a ',', but token is '%s'\n", get_cur_token()->text);
                 return GM_NULL;
             }
             break;
@@ -701,7 +720,6 @@ astnode* parse_block_stmt(Parser *parser)
         }
 
         stmt_astnode = parse_stmt_by_type(parser, t);
-
         if(GM_NULL == stmt_astnode)
         {
             GM_DEBUG(PARSER_TAG, "parse fail\n");
@@ -744,7 +762,7 @@ astnode* parse_func_declare_or_def(Parser *parser)
     status = expect_token(TOKEN_LBRACKET);
     if(GM_FALSE == status)
     {
-        GM_DEBUG(PARSER_TAG, "expect a \"(\", but token is \"%s\"\n", get_cur_token()->text);
+        GM_DEBUG(PARSER_TAG, "Error: expect a '(', but token is '%s'\n", get_cur_token()->text);
         return GM_NULL;
     }
 
@@ -759,7 +777,7 @@ astnode* parse_func_declare_or_def(Parser *parser)
     t = expect_token(TOKEN_RBRACKET);
     if(GM_NULL == t)
     {
-        GM_DEBUG(PARSER_TAG, "expect a \")\", but token is \"%s\"\n", get_cur_token()->text);
+        GM_DEBUG(PARSER_TAG, "Error: expect a ')', but token is '%s'\n", get_cur_token()->text);
         return GM_NULL;
     }
 
@@ -787,7 +805,7 @@ astnode* parse_func_declare_or_def(Parser *parser)
         status = expect_token(TOKEN_RBRACE);
         if(GM_FALSE == status)
         {
-            GM_DEBUG(PARSER_TAG, "expect a \"}\", but token is \"%s\"\n", get_cur_token()->text);
+            GM_DEBUG(PARSER_TAG, "Error: expect a '}', but token is '%s'\n", get_cur_token()->text);
             return GM_NULL;
         }
     }
@@ -936,24 +954,26 @@ gm_int32_t parse_program(gm_void_t)
 
 GM_PUBLIC Parser* parser_init(gm_void_t)
 {
-    Parser *p = GM_NULL;
-    p = (Parser*)GM_MALLOC(sizeof(Parser));
-    if(GM_NULL == p)
+    if(g_parser)
     {
-        GM_DEBUG(PARSER_TAG, "p GM_MALLOC fail\n");
-        return p;
+        return g_parser;
     }
 
-    GM_MEMSET((gm_void_t*)p, 0, sizeof(Parser));
+    g_parser = (Parser*)GM_MALLOC(sizeof(Parser));
+    if(GM_NULL == g_parser)
+    {
+        GM_DEBUG(PARSER_TAG, "g_parser GM_MALLOC fail\n");
+        return g_parser;
+    }
 
-    gm_region_t *r = GM_NULL;
-    gm_string_table_t *t = GM_NULL;
-    r = gm_region_create(REGION_SIZE);
-    t = gm_string_table_create();
-    p->node_pool = r;
-    p->string_pool = t;
+    GM_MEMSET((gm_void_t*)g_parser, 0, sizeof(Parser));
 
-    return p;
+    g_parser->node_pool = gm_region_create(REGION_SIZE);
+    g_parser->string_pool = gm_string_table_create();
+    g_parser->type_pool = create_type_pool();
+    g_parser = g_parser;
+
+    return g_parser;
 }
 
 GM_PUBLIC gm_bool_t parser_destroy(Parser *p)
@@ -981,7 +1001,6 @@ GM_PUBLIC gm_bool_t parser_analysis(Parser *parser)
 
     astnode *n = GM_NULL;
 
-    g_parser = parser;
     g_parser->program = create_program_node();
 
     GlobalStmtType cur_type = STMT_UNKNOWN;
@@ -1000,7 +1019,7 @@ GM_PUBLIC gm_bool_t parser_analysis(Parser *parser)
         container_add_child(g_parser->program, n);
     }
 
-    GM_DEBUG(PARSER_TAG, "ast tree build success\n\n");
+    GM_DEBUG(PARSER_TAG, "ast tree build success!\n\n");
 
     parser_print(g_parser);
 

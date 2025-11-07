@@ -2,6 +2,64 @@
 
 #include "parser.h"
 
+GM_LOCAL type_pool_t* g_type_pool = GM_NULL;
+
+GM_PUBLIC type_pool_t* create_type_pool(gm_void_t)
+{
+    type_pool_t *pool = GM_NULL;
+    pool = (type_pool_t*)GM_MALLOC(sizeof(type_pool_t));
+    if(GM_NULL == pool)
+    {
+        GM_DEBUG(PARSER_TAG, "pool GM_MALLOC fail\n");
+        return GM_NULL;
+    }
+
+    pool->basic_int = create_basic_type_node(BASIC_INT, "int");
+    pool->basic_char = create_basic_type_node(BASIC_CHAR, "char");
+    pool->basic_void = create_basic_type_node(BASIC_VOID, "void");
+    pool->basic_double = create_basic_type_node(BASIC_DOUBLE, "double");
+
+    pool->int_p = create_pointer_type_node(pool->basic_int);
+    pool->char_p = create_pointer_type_node(pool->basic_char);
+    pool->void_p = create_pointer_type_node(pool->basic_void);
+    pool->double_p = create_pointer_type_node(pool->basic_double);
+    pool->string = pool->char_p;
+
+    g_type_pool = pool;
+
+    return pool;
+}
+
+GM_PUBLIC ast_type_node* create_basic_type_node_from_pool(BASIC_TYPE_E basic_type)
+{
+    ast_type_node *n = GM_NULL;
+    type_pool_t *pool = g_type_pool;
+    switch (basic_type)
+    {
+        case BASIC_INT:
+            n = pool->basic_int;
+            break;
+
+        case BASIC_CHAR:
+            n = pool->basic_char;
+            break;
+
+        case BASIC_VOID:
+            n = pool->basic_void;
+            break;
+
+        case BASIC_DOUBLE:
+            n = pool->basic_double;
+            break;
+
+        default:
+            break;
+    }
+
+    return n;
+}
+
+
 // 创建基本的astnode
 GM_PUBLIC astnode* create_astnode(ASTNODE_TYPE_E type)
 {
@@ -310,6 +368,7 @@ GM_PUBLIC ast_unary_expr_node* create_ast_unary_expr_node(OPERATOR_TYPE_E op,
     n->type = ASTNODE_UNARY_EXPR;
     n->op = op;
     n->operand = operand;
+    n->expr_type = GM_NULL;
 
     return n;
 }
@@ -332,6 +391,7 @@ GM_PUBLIC ast_binary_expr_node* create_ast_binary_expr_node(OPERATOR_TYPE_E op,
     n->op = op;
     n->left = left;
     n->right = right;
+    n->expr_type = GM_NULL;
 
     return n;
 }
@@ -351,6 +411,7 @@ GM_PUBLIC ast_var_ref_node* create_ast_var_ref_node(ast_identifier_node* var)
 
     n->type = ASTNODE_VAR_REF;
     n->var = var;
+    n->expr_type = GM_NULL;
 
     return n;
 }
@@ -372,6 +433,7 @@ GM_PUBLIC ast_func_call_node* create_ast_func_call_node(astnode* func,
     n->type = ASTNODE_FUNCTION_CALL;
     n->func = func;
     n->args = args;
+    n->expr_type = GM_NULL;
 
     return n;
 }
@@ -394,6 +456,7 @@ GM_PUBLIC ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
     n->type = ASTNODE_ARRAY_SUBSCRIPT;
     n->array = array;
     n->index = index;
+    n->expr_type = GM_NULL;
 
     return n;
 }
@@ -410,6 +473,7 @@ GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val)
 
     n->type = ASTNODE_LITERAL_EXPR;
     n->literal_type = LITERAL_CHAR;
+    n->expr_type = g_type_pool->basic_char;
     n->value.char_val = char_val;
 
     return n;
@@ -427,6 +491,7 @@ GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val
 
     n->type = ASTNODE_LITERAL_EXPR;
     n->literal_type = LITERAL_STRING;
+    n->expr_type = g_type_pool->string;
     n->value.string_val = string_val;
 
     return n;
@@ -444,6 +509,7 @@ GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val)
 
     n->type = ASTNODE_LITERAL_EXPR;
     n->literal_type = LITERAL_INT;
+    n->expr_type = g_type_pool->basic_int;
     n->value.int_val = int_val;
 
     return n;
@@ -461,6 +527,7 @@ GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_va
 
     n->type = ASTNODE_LITERAL_EXPR;
     n->literal_type = LITERAL_DOUBLE;
+    n->expr_type = g_type_pool->basic_double;
     n->value.double_val = double_val;
 
     return n;
@@ -471,6 +538,8 @@ gm_bool_t ast_builder_test()
 {
     // 构建: int main() { return 1234; }
     astnode* program = create_program_node();
+
+    type_pool_t *p = create_type_pool();
 
     // 创建main函数
     ast_type_node* return_type = create_basic_type_node(BASIC_INT, "int");

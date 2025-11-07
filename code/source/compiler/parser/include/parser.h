@@ -190,6 +190,7 @@ typedef struct unary_expr_node
 {
     ASTNODE_TYPE_E type;
     OPERATOR_TYPE_E op;
+    ast_type_node *expr_type;
     astnode* operand;
 } ast_unary_expr_node;
 
@@ -198,6 +199,7 @@ typedef struct binary_expr_node
 {
     ASTNODE_TYPE_E type;
     OPERATOR_TYPE_E op;
+    ast_type_node *expr_type;
     astnode* left;
     astnode* right;
 } ast_binary_expr_node;
@@ -208,12 +210,14 @@ typedef struct var_ref_node
 {
     ASTNODE_TYPE_E type;
     ast_identifier_node* var;
+    ast_type_node *expr_type;
 } ast_var_ref_node;
 
 // 函数调用节点, 对应 ASTNODE_FUNCTION_CALL
 typedef struct func_call_node
 {
     ASTNODE_TYPE_E type;
+    ast_type_node *expr_type;
     astnode* func;
     ast_container_node* args;
 } ast_func_call_node;
@@ -224,7 +228,7 @@ typedef struct array_subscript_node
     ASTNODE_TYPE_E type;
     astnode* array;   // 代表“数组”的表达式（可以是变量引用，也可以是另一个下标表达式！）
     astnode* index;   // 下标索引表达式（任何求值为整数的表达式）
-
+    ast_type_node *expr_type;
 } ast_array_subsrcipt_node;
 
 typedef enum {
@@ -241,6 +245,7 @@ typedef struct literal_expr_node
 {
     ASTNODE_TYPE_E type;
     LITERAL_TYPE_E literal_type;
+    ast_type_node *expr_type;
 
     union
     {
@@ -294,17 +299,30 @@ typedef struct astnode
 } astnode;
 
 
+// 创建类型节点池，避免重复创建基本类型
+typedef struct type_pool
+{
+    ast_type_node* basic_int;
+    ast_type_node* basic_char;
+    ast_type_node* basic_void;
+    ast_type_node* basic_double;
+    ast_type_node* string;      // 常量字符串指针
+    ast_type_node* int_p;       // int* 指针
+    ast_type_node* char_p;      // char* 指针
+    ast_type_node* void_p;      // void* 指针
+    ast_type_node* double_p;    // double* 指针
+    // 可以添加更多共享的类型节点
+} type_pool_t;
 
 typedef struct parser
 {
+    type_pool_t *type_pool;
     gm_region_t *node_pool;
     gm_string_table_t *string_pool;
     gm_size_t size;
     astnode* program;
     gm_size_t stmt_num;
 } Parser;
-
-
 
 
 GM_PUBLIC gm_bool_t parser_analysis(Parser *parser);
@@ -314,10 +332,12 @@ GM_PUBLIC gm_bool_t parser_destroy(Parser *parser);
 GM_PUBLIC gm_void_t* parser_alloc(gm_size_t size);
 GM_PUBLIC gm_uint8_t* parser_string_alloc(gm_char_t *string, gm_int32_t length);
 
+
+/*********************** AST 创建相关 ******************/
 GM_PUBLIC gm_bool_t ast_builder(gm_void_t);
 
-
-/*********************** astnode builder ******************/
+GM_PUBLIC type_pool_t* create_type_pool(gm_void_t);
+GM_PUBLIC ast_type_node* create_basic_type_node_from_pool(BASIC_TYPE_E basic_type);
 GM_PUBLIC astnode* create_astnode(ASTNODE_TYPE_E type);
 GM_PUBLIC astnode* create_wrap_astnode(ASTNODE_TYPE_E type, gm_void_t *data);
 GM_PUBLIC astnode* create_container_node(ASTNODE_TYPE_E ast_type,
@@ -350,12 +370,14 @@ GM_PUBLIC ast_func_call_node* create_ast_func_call_node(astnode* func,
     ast_container_node* args);
 GM_PUBLIC ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
     astnode* array, astnode* index);
+
 GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val);
 GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val);
 GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val);
 GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_val);
 
 
+/******************* 访问遍历 AST 相关 *********************/
 // 访问者
 typedef struct ast_visitor
 {
@@ -385,6 +407,32 @@ typedef struct ast_visitor
 
 GM_PUBLIC gm_bool_t astnode_visit(astnode* node,
     ast_visitor_t* visitor, gm_void_t* context);
+
+
+/*************************** 类型相关 ************************/
+GM_PUBLIC ast_type_node* get_ast_expr_type(astnode *node);
+GM_PUBLIC gm_bool_t is_type_compatible(ast_type_node* expected,
+    ast_type_node* actual, gm_bool_t allow_implicit_conversion);
+GM_PUBLIC gm_bool_t is_strictly_same_type(ast_type_node* type1,
+    ast_type_node* type2);
+
+GM_PUBLIC gm_bool_t is_void_type(ast_type_node* type);
+GM_PUBLIC gm_bool_t is_int_type(ast_type_node* type);
+GM_PUBLIC gm_bool_t is_double_type(ast_type_node* type);
+GM_PUBLIC gm_bool_t is_basic_type(ast_type_node* type);
+GM_PUBLIC gm_bool_t is_pointer_type(ast_type_node* type);
+GM_PUBLIC gm_bool_t is_array_type(ast_type_node* type);
+
+GM_PUBLIC gm_bool_t can_convert_basic_types(ast_type_node* from, ast_type_node* to);
+GM_PUBLIC gm_bool_t can_convert_pointers(
+    ast_type_node* from_ptr, ast_type_node* to_ptr);
+GM_PUBLIC gm_bool_t can_convert_implicitly(ast_type_node* from, ast_type_node* to);
+
+GM_PUBLIC ast_type_node* promote_arithmetic_types(
+    ast_type_node* left, ast_type_node* right);
+
+GM_PUBLIC ast_type_node* infer_unary_expr_node(ast_unary_expr_node* expr);
+GM_PUBLIC ast_type_node* infer_binary_expr_node(ast_binary_expr_node* expr);
 
 
 #endif /* __PARSER_H__ */
