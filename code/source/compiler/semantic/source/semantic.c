@@ -88,16 +88,16 @@ gm_bool_t semantic_visit_container(ast_container_node* node, gm_void_t *context)
 
 gm_bool_t semantic_visit_type(ast_type_node* node, gm_void_t *context)
 {
-    GM_PARAM_CHECK(GM_NULL == node , GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+    // GM_PARAM_CHECK(GM_NULL == node , GM_FALSE);
+    // GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
 
     return GM_TRUE;
 }
 
 gm_bool_t semantic_visit_indentifier(ast_identifier_node* node, gm_void_t *context)
 {
-    GM_PARAM_CHECK(GM_NULL == node , GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+    // GM_PARAM_CHECK(GM_NULL == node , GM_FALSE);
+    // GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
 
     return GM_TRUE;
 }
@@ -193,8 +193,8 @@ gm_bool_t semantic_visit_func_decl(ast_func_decl_node* node, gm_void_t *context)
     }
 
     entry->name = name;
-    entry->is_func = GM_FALSE;
-    entry->data.var = node;
+    entry->is_func = GM_TRUE;
+    entry->data.func = node;
 
     // 函数名加入符号表
     scope_add_symbol(current_scope, entry);
@@ -416,7 +416,7 @@ gm_bool_t semantic_visit_func_call(ast_func_call_node* node, gm_void_t *context)
     }
 
     // 检查函数参数是否匹配，可以直接比较地址值，因为符号表直接存储
-    if(node->args != entry->data.func->params)
+    if(node->args != entry->data.func->params->data.container)
     {
         return GM_FALSE;
     }
@@ -441,8 +441,6 @@ gm_bool_t semantic_visit_literal_expr(ast_literal_expr_node* node, gm_void_t *co
 // 语义分析遍历开始点
 gm_bool_t semantic_visit_start(semantic_context_t *context)
 {
-    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
-
     return semantic_visit(context->root, (gm_void_t*)context);
 }
 
@@ -484,9 +482,9 @@ GM_PUBLIC gm_bool_t semantic_destroy(semantic_context_t *context)
 }
 
 // 语义分析主流程
-GM_PUBLIC gm_bool_t semantic_analysis(semantic_context_t *semantic)
+GM_PUBLIC gm_bool_t semantic_analysis(gm_void_t)
 {
-    GM_PARAM_CHECK(GM_NULL == semantic, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == g_semantic_context, GM_FALSE);
 
     GM_DEBUG(SMTC_TAG, "start\n");
     gm_bool_t status = GM_FALSE;
@@ -494,7 +492,7 @@ GM_PUBLIC gm_bool_t semantic_analysis(semantic_context_t *semantic)
     status = semantic_visit_start(g_semantic_context);
     if(GM_FALSE == status)
     {
-        GM_DEBUG(SMTC_TAG, "semantic error count is %d\n", semantic->error_count);
+        GM_DEBUG(SMTC_TAG, "semantic error count is %d\n", g_semantic_context->error_count);
     }
     else
     {
