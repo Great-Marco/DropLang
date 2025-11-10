@@ -461,8 +461,10 @@ GM_PUBLIC ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
     return n;
 }
 
-GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val)
+GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val, gm_char_t *text)
 {
+    GM_PARAM_CHECK(GM_NULL == text, GM_NULL);
+
     ast_literal_expr_node* n = GM_NULL;
     n = (ast_literal_expr_node*)parser_alloc(sizeof(ast_literal_expr_node));
     if(GM_NULL == n)
@@ -474,13 +476,16 @@ GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val)
     n->type = ASTNODE_LITERAL_EXPR;
     n->literal_type = LITERAL_CHAR;
     n->expr_type = g_type_pool->basic_char;
+    n->text = text;
     n->value.char_val = char_val;
 
     return n;
 }
 
-GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val)
+GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val, gm_char_t *text)
 {
+    GM_PARAM_CHECK(GM_NULL == text, GM_NULL);
+
     ast_literal_expr_node* n = GM_NULL;
     n = (ast_literal_expr_node*)parser_alloc(sizeof(ast_literal_expr_node));
     if(GM_NULL == n)
@@ -492,13 +497,16 @@ GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val
     n->type = ASTNODE_LITERAL_EXPR;
     n->literal_type = LITERAL_STRING;
     n->expr_type = g_type_pool->string;
+    n->text = text;
     n->value.string_val = string_val;
 
     return n;
 }
 
-GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val)
+GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val, gm_char_t *text)
 {
+    GM_PARAM_CHECK(GM_NULL == text, GM_NULL);
+
     ast_literal_expr_node* n = GM_NULL;
     n = (ast_literal_expr_node*)parser_alloc(sizeof(ast_literal_expr_node));
     if(GM_NULL == n)
@@ -510,13 +518,16 @@ GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val)
     n->type = ASTNODE_LITERAL_EXPR;
     n->literal_type = LITERAL_INT;
     n->expr_type = g_type_pool->basic_int;
+    n->text = text;
     n->value.int_val = int_val;
 
     return n;
 }
 
-GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_val)
+GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_val, gm_char_t *text)
 {
+    GM_PARAM_CHECK(GM_NULL == text, GM_NULL);
+
     ast_literal_expr_node* n = GM_NULL;
     n = (ast_literal_expr_node*)parser_alloc(sizeof(ast_literal_expr_node));
     if(GM_NULL == n)
@@ -528,6 +539,7 @@ GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_va
     n->type = ASTNODE_LITERAL_EXPR;
     n->literal_type = LITERAL_DOUBLE;
     n->expr_type = g_type_pool->basic_double;
+    n->text = text;
     n->value.double_val = double_val;
 
     return n;
@@ -547,7 +559,7 @@ gm_bool_t ast_builder_test()
     astnode* params = create_param_list_node(); // 空参数列表
     astnode* body = create_block_stmt_node(); // 函数体
 
-    ast_literal_expr_node* return_value = create_literal_int_val(1234);
+    ast_literal_expr_node* return_value = create_literal_int_val(1234, "1234");
     astnode* return_value_astnode = create_wrap_astnode(
         ASTNODE_LITERAL_EXPR, return_value);
 

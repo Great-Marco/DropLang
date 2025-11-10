@@ -247,6 +247,8 @@ typedef struct literal_expr_node
     LITERAL_TYPE_E literal_type;
     ast_type_node *expr_type;
 
+    gm_char_t *text;        // 记录原文
+
     union
     {
         gm_char_t   char_val;
@@ -325,9 +327,9 @@ typedef struct parser
 } Parser;
 
 
-GM_PUBLIC gm_bool_t parser_analysis(Parser *parser);
 
 GM_PUBLIC Parser* parser_init(gm_void_t);
+GM_PUBLIC gm_bool_t parser_analysis(gm_void_t);
 GM_PUBLIC gm_bool_t parser_destroy(Parser *parser);
 GM_PUBLIC gm_void_t* parser_alloc(gm_size_t size);
 GM_PUBLIC gm_uint8_t* parser_string_alloc(gm_char_t *string, gm_int32_t length);
@@ -371,10 +373,14 @@ GM_PUBLIC ast_func_call_node* create_ast_func_call_node(astnode* func,
 GM_PUBLIC ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
     astnode* array, astnode* index);
 
-GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val);
-GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val);
-GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val);
-GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_val);
+GM_PUBLIC ast_literal_expr_node* create_literal_char_val(
+    gm_char_t char_val, gm_char_t *text);
+GM_PUBLIC ast_literal_expr_node* create_literal_string_val(
+    gm_char_t* string_val, gm_char_t *text);
+GM_PUBLIC ast_literal_expr_node* create_literal_int_val(
+    gm_int32_t int_val, gm_char_t *text);
+GM_PUBLIC ast_literal_expr_node* create_literal_double_val(
+    gm_double_t double_val, gm_char_t *text);
 
 
 /******************* 访问遍历 AST 相关 *********************/

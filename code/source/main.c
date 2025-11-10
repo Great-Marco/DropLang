@@ -33,7 +33,7 @@ int test(void)
         lexer_init();
         parser = parser_init();
 
-        status = parser_analysis(parser);
+        status = parser_analysis();
         if(GM_FALSE == status)
         {
             debug("parser_analysis fail\n");
@@ -41,12 +41,22 @@ int test(void)
         }
 
         semantic = semantic_init(parser->program);
-        semantic_analysis(semantic);
+        semantic_analysis();
 
-        ir = ir_code_init(parser->program);
-
+        ir = ir_init(parser->program, GM_NULL);
+        status = ir_generate();
+        if(GM_FALSE == status)
+        {
+            debug("ir_code_gen fail\n");
+            break;
+        }
 
     } while (0);
+
+    if(ir)
+    {
+        ir_destroy(ir);
+    }
 
     if(semantic)
     {
@@ -55,11 +65,6 @@ int test(void)
     if(parser)
     {
         parser_destroy(parser);
-    }
-
-    if(ir)
-    {
-        ir_code_destroy(ir);
     }
 
     lexer_destroy();

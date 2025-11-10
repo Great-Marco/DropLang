@@ -343,13 +343,13 @@ astnode* parse_term(Parser *parser)
     if(t->type == TOKEN_INT_CONST)
     {
         get_next_token();
-        value = create_literal_int_val(t->data.int_data);
+        value = create_literal_int_val(t->data.int_data, t->text);
         n = create_wrap_astnode(ASTNODE_LITERAL_EXPR, value);
     }
     else if(t->type == TOKEN_STRING_CONST)
     {
         get_next_token();
-        value = create_literal_string_val(t->data.string_data);
+        value = create_literal_string_val(t->data.string_data, t->text);
         n = create_wrap_astnode(ASTNODE_LITERAL_EXPR, value);
     }
 
@@ -994,10 +994,10 @@ GM_PUBLIC gm_uint8_t* parser_string_alloc(gm_char_t *string, gm_int32_t length)
     return gm_string_table_strdup(g_parser->string_pool, string, length);
 }
 
-GM_PUBLIC gm_bool_t parser_analysis(Parser *parser)
+GM_PUBLIC gm_bool_t parser_analysis(gm_void_t)
 {
+    GM_PARAM_CHECK(GM_NULL == g_parser, GM_FALSE);
     GM_DEBUG(PARSER_TAG, "start\n");
-    GM_PARAM_CHECK(GM_NULL == parser, GM_FALSE);
 
     astnode *n = GM_NULL;
 
