@@ -43,7 +43,8 @@ int test(void)
         semantic = semantic_init(parser->program);
         semantic_analysis();
 
-        ir = ir_init(parser->program, GM_NULL);
+        // ir.txt 在输出结果目录
+        ir = ir_init(parser->program, "ir.txt");
         status = ir_generate();
         if(GM_FALSE == status)
         {

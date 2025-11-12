@@ -2,7 +2,7 @@
 
 #include "parser.h"
 
-Parser *g_parser = GM_NULL;
+GM_LOCAL Parser *g_parser = GM_NULL;
 
 
 typedef struct Declarator {

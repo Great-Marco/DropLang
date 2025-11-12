@@ -15,9 +15,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdarg.h>
 
 #define GM_INLINE                       static inline
 #define GM_LOCAL                        static
+#define GM_CONST                        const
 #define GM_PUBLIC
 
 #define GM_NULL                         0
@@ -40,6 +42,7 @@
 #define GM_STRLEN                       strlen
 #define GM_STRCMP                       strcmp
 #define GM_STRCAT                       strcat
+#define GM_STRDUP                       strdup
 #define GM_SPRINTF                      sprintf
 #define GM_PRINTF                       printf
 #define GM_MALLOC                       malloc

@@ -3,8 +3,6 @@
 #include "semantic.h"
 #include "gm_string.h"
 
-semantic_context_t* g_semantic_context = GM_NULL;
-
 gm_bool_t semantic_visit_container(ast_container_node* node, gm_void_t *context);
 gm_bool_t semantic_visit_type(ast_type_node* node, gm_void_t *context);
 gm_bool_t semantic_visit_indentifier(ast_identifier_node* node, gm_void_t *context);
@@ -18,9 +16,11 @@ gm_bool_t semantic_visit_var_ref(ast_var_ref_node* node, gm_void_t *context);
 gm_bool_t semantic_visit_func_call(ast_func_call_node* node, gm_void_t *context);
 gm_bool_t semantic_visit_literal_expr(ast_literal_expr_node* node, gm_void_t *context);
 
+// 语义分析上下文
+GM_LOCAL semantic_context_t* g_semantic_context = GM_NULL;
 
 // 定义语义分析的访问者
-ast_visitor_t g_semantic_visitor =
+GM_LOCAL ast_visitor_t g_semantic_visitor =
 {
     .visit_container = semantic_visit_container,
     .visit_type = semantic_visit_type,

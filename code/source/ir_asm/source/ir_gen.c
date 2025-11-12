@@ -1,9 +1,12 @@
 
 
 #include "ir_gen.h"
+#include "gm_file.h"
+#include <direct.h>
 
-
-ir_context_t* g_ir_context = GM_NULL;
+// 打印函数指针
+typedef gm_bool_t (*ir_output_print)(gm_file_buffer_t *fb,
+    GM_CONST gm_char_t *format, ...);
 
 gm_bool_t ir_visit_container(ast_container_node* node, gm_void_t *context);
 gm_bool_t ir_visit_type(ast_type_node* node, gm_void_t *context);
@@ -18,6 +21,8 @@ gm_bool_t ir_visit_var_ref(ast_var_ref_node* node, gm_void_t *context);
 gm_bool_t ir_visit_func_call(ast_func_call_node* node, gm_void_t *context);
 gm_bool_t ir_visit_literal_expr(ast_literal_expr_node* node, gm_void_t *context);
 
+// 中间代码上下文
+GM_LOCAL ir_context_t* g_ir_context = GM_NULL;
 
 // 定义中间代码生成的访问者
 ast_visitor_t g_ir_visitor =
@@ -569,31 +574,32 @@ gm_bool_t ir_visit_literal_expr(ast_literal_expr_node* node, gm_void_t *context)
     return GM_TRUE;
 }
 
-GM_LOCAL gm_base_t ir_instruction_print(ir_instruction *instr)
+GM_LOCAL gm_bool_t ir_instruction_print(ir_instruction *instr,
+    ir_output_print print, gm_file_buffer_t *fb)
 {
     GM_PARAM_CHECK(GM_NULL == instr, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == print, GM_FALSE);
 
     switch (instr->type)
     {
         case IR_LABEL:
-            GM_PRINTF("  %s:\n", instr->src1);
+            print(fb, "  %s:\n", instr->src1);
             break;
 
         case IR_ALLOCA:
-            GM_PRINTF("    %s %s\n", IR_ALLOCA_MSG, instr->src1);
+            print(fb, "    %s %s\n", IR_ALLOCA_MSG, instr->src1);
             break;
 
         case IR_ASSIGN:
-            GM_PRINTF("    %s = %s\n", 
-                instr->dst, instr->src1);
+            print(fb, "    %s = %s\n", instr->dst, instr->src1);
             break;
 
         case IR_BINARY_OP:
-            GM_PRINTF("    %s = %s %s %s\n", instr->dst,
+            print(fb, "    %s = %s %s %s\n", instr->dst,
                 instr->src1, instr->op_msg, instr->src2);
             break;
         case IR_RETURN:
-            GM_PRINTF("    %s %s\n", IR_RETURN_MSG, instr->src1);
+            print(fb, "    %s %s\n", IR_RETURN_MSG, instr->src1);
             break;
 
         default:
@@ -603,56 +609,85 @@ GM_LOCAL gm_base_t ir_instruction_print(ir_instruction *instr)
     return GM_TRUE;
 }
 
+// 输出到屏幕，fb 不用是为了与文件缓冲区统一成函数指针用法
+GM_LOCAL gm_bool_t ir_output_to_screen(gm_file_buffer_t *fb,
+    GM_CONST gm_char_t *format, ...)
+{
+    va_list args = GM_NULL;
+    va_start(args, format);
+    vprintf(format, args);
+    va_end(args);
+    return GM_TRUE;
+}
+
+
 // 打印中间代码信息
 GM_PUBLIC gm_bool_t ir_output(ir_context_t *context)
 {
     GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
 
+    gm_list_t *pos1 = GM_NULL;
+    gm_list_t *pos2 = GM_NULL;
+    gm_list_t *pos3 = GM_NULL;
+    ir_function *func = GM_NULL;
+    ir_baisc_block *block = GM_NULL;
+    ir_instruction *instr = GM_NULL;
+    ir_output_print print = GM_NULL;
+
+    gm_file_buffer_t *fb = GM_NULL;
+
     // 输出到指定文件
     if(context->output_file_name)
     {
- 
+        print = gm_file_buffer_write;   // 文件缓冲区写函数
+        fb = gm_file_buffer_create(context->output_file_name,
+            FILE_WRITE_ONLY, FILE_BUFF_SIZE);
+        gm_file_buffer_open(fb);
     }
     // 否则指定为标准输出
     else
     {
-        GM_PRINTF("IR code begin:\n\n");
-        gm_list_t *pos1 = GM_NULL;
-        gm_list_t *pos2 = GM_NULL;
-        gm_list_t *pos3 = GM_NULL;
-        ir_function *func = GM_NULL;
-        ir_baisc_block *block = GM_NULL;
-        ir_instruction *instr = GM_NULL;
-        gm_list_for_each(pos1, &(context->moudle->func->list))
+        print = ir_output_to_screen;
+    }
+
+    print(fb, "IR code begin:\n\n");
+
+    gm_list_for_each(pos1, &(context->moudle->func->list))
+    {
+        func = gm_list_entry(pos1, ir_function, list);
+
+        print(fb, "FUNCTION: %s\n", func->func_name);
+
+        gm_list_for_each(pos2, &(func->entry_block->list))
         {
-            func = gm_list_entry(pos1, ir_function, list);
+            block = gm_list_entry(pos2, ir_baisc_block, list);
 
-            GM_PRINTF("FUNCTION: %s\n", func->func_name);
-
-            gm_list_for_each(pos2, &(func->entry_block->list))
+            // print(fb, "  %s:\n", block->label);
+            gm_list_for_each(pos3, &(block->instr->list))
             {
-                block = gm_list_entry(pos2, ir_baisc_block, list);
-                
-                // GM_PRINTF("  %s:\n", block->label);
-                gm_list_for_each(pos3, &(block->instr->list))
-                {
-                    instr = gm_list_entry(pos3, ir_instruction, list);
-                    ir_instruction_print(instr);
-                }
+                instr = gm_list_entry(pos3, ir_instruction, list);
+                ir_instruction_print(instr, print, fb);
             }
         }
     }
 
-    GM_PRINTF("\nIR code end\n");
+    print(fb, "\nIR code end\n");
 
     // 打印统计信息
-    GM_PRINTF("\nIR info:\n");
-    GM_PRINTF("all_func_counts: %d\n", context->moudle->all_func_counts);
-    GM_PRINTF("all_block_counts: %d\n", context->moudle->all_block_counts);
-    GM_PRINTF("all_instr_counts: %d\n", context->moudle->all_instr_counts);
-    GM_PRINTF("gloabl_var_counts: %d\n", context->moudle->gloabl_var_counts);
-    GM_PRINTF("temp_var_counts: %d\n", context->temp_var_counts);
-    GM_PRINTF("temp_label_counts: %d\n", context->temp_label_counts);
+    print(fb, "\nIR info:\n");
+    print(fb, "all_func_counts: %d\n", context->moudle->all_func_counts);
+    print(fb, "all_block_counts: %d\n", context->moudle->all_block_counts);
+    print(fb, "all_instr_counts: %d\n", context->moudle->all_instr_counts);
+    print(fb, "gloabl_var_counts: %d\n", context->moudle->gloabl_var_counts);
+    print(fb, "temp_var_counts: %d\n", context->temp_var_counts);
+    print(fb, "temp_label_counts: %d\n", context->temp_label_counts);
+
+    // 销毁文件缓冲区
+    if(fb)
+    {
+        GM_DEBUG(IR_TAG, "IR Code output to '%s'\n", context->output_file_name);
+        gm_file_buffer_destroy(fb);
+    }
 
     return GM_TRUE;
 }

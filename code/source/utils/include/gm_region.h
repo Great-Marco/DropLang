@@ -15,7 +15,7 @@ typedef struct region_node
     struct region_node *next;
 }gm_region_node_t;
 
-
+// 区域分配器结构
 typedef struct region
 {
     gm_region_node_t *first;
