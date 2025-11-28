@@ -2,7 +2,6 @@
 
 #include "ir_gen.h"
 #include "gm_file.h"
-#include <direct.h>
 
 // 打印函数指针
 typedef gm_bool_t (*ir_output_print)(gm_file_buffer_t *fb,

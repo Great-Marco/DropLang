@@ -23,6 +23,7 @@ include_directories(
 
 add_library(ir_asm STATIC
     ${CODE_PATH}/source/ir_asm/source/ir_gen.c
+    ${CODE_PATH}/source/ir_asm/source/register_alloc.c
     ${CODE_PATH}/source/ir_asm/source/asm_gen.c
 )
 

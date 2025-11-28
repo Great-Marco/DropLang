@@ -3,10 +3,12 @@
 #include "gm_error.h"
 #include "gm_string.h"
 #include "gm_pool.h"
+#include "gm_stack.h"
 #include "lexer.h"
 #include "parser.h"
 #include "semantic.h"
 #include "ir_gen.h"
+#include "register_alloc.h"
 #include "asm_gen.h"
 #include "linker.h"
 
@@ -27,12 +29,12 @@ int test(void)
     Parser *parser = GM_NULL;
     semantic_context_t *semantic = GM_NULL;
     ir_context_t *ir = GM_NULL;
+    register_alloc_t *reg = GM_NULL;
 
     do
     {
         lexer_init();
         parser = parser_init();
-
         status = parser_analysis();
         if(GM_FALSE == status)
         {
@@ -41,7 +43,12 @@ int test(void)
         }
 
         semantic = semantic_init(parser->program);
-        semantic_analysis();
+        status = semantic_analysis();
+        if(GM_FALSE == status)
+        {
+            debug("semantic_analysis fail\n");
+            break;
+        }
 
         // ir.txt 在输出结果目录
         ir = ir_init(parser->program, "ir.txt");
@@ -52,7 +59,20 @@ int test(void)
             break;
         }
 
+        reg = register_alloc_init(ir);
+        status = register_alloc_start();
+        if(GM_FALSE == status)
+        {
+            debug("register_alloc fail\n");
+            break;
+        }
+
     } while (0);
+
+    if(reg)
+    {
+        register_alloc_destroy(reg);
+    }
 
     if(ir)
     {

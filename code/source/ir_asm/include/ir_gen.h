@@ -113,7 +113,6 @@ typedef struct ir_context
 
 GM_PUBLIC ir_context_t* ir_init(astnode *root, gm_char_t *name);
 GM_PUBLIC gm_bool_t ir_generate(gm_void_t);
-GM_PUBLIC gm_void_t* ir_alloc(gm_size_t size);
 GM_PUBLIC gm_bool_t ir_destroy(ir_context_t *context);
 GM_PUBLIC gm_bool_t ir_output(ir_context_t *context);
 
