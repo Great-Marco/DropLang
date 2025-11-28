@@ -22,6 +22,7 @@ add_library(utils STATIC
     ${CODE_PATH}/source/utils/source/gm_file.c
     ${CODE_PATH}/source/utils/source/gm_pool.c
     ${CODE_PATH}/source/utils/source/gm_error.c
+    ${CODE_PATH}/source/utils/source/gm_stack.c
     ${CODE_PATH}/source/utils/source/gm_region.c
     ${CODE_PATH}/source/utils/source/gm_string.c
 )

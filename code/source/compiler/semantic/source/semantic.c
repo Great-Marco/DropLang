@@ -501,5 +501,5 @@ GM_PUBLIC gm_bool_t semantic_analysis(gm_void_t)
 
     GM_DEBUG(SMTC_TAG, "finish\n");
 
-    return GM_TRUE;
+    return status;
 }

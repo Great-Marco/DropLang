@@ -20,6 +20,7 @@ typedef struct region
 {
     gm_region_node_t *first;
     gm_region_node_t *current;
+    gm_size_t region_size;
     gm_size_t total_num;
     gm_size_t total_size;
 }gm_region_t;

@@ -54,6 +54,7 @@ GM_PUBLIC gm_region_t* gm_region_create(gm_size_t size)
     }
 
     region->current = region->first;
+    region->region_size = size;
     region->total_num = 1;
     region->total_size = region->first->size;
 
@@ -68,7 +69,7 @@ GM_PUBLIC gm_void_t* gm_region_alloc(gm_region_t *region, gm_size_t size)
     if(region->current->size - region->current->used < size)
     {
         GM_DEBUG(UTILS_TAG, "try gm_region_node_create\n");
-        p = gm_region_node_create(REGION_SIZE);
+        p = gm_region_node_create(region->region_size);
         if(GM_NULL == p)
         {
             GM_DEBUG(UTILS_TAG, "p gm_region_node_create fail\n");
