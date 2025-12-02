@@ -129,7 +129,9 @@ GM_PUBLIC gm_bool_t gm_stack_destroy(gm_stack_t *stack)
 // 判空
 GM_PUBLIC gm_bool_t gm_stack_is_empty(gm_stack_t *stack)
 {
-    return (GM_NULL == stack) && (0 == stack->nums);
+    GM_PARAM_CHECK(GM_NULL == stack, GM_TRUE);
+
+    return (0 == stack->nums);
 }
 
 
