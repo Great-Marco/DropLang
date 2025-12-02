@@ -5,162 +5,142 @@
 
 GM_LOCAL register_alloc_t *g_register_alloc = GM_NULL;
 
-// 定义x86寄存器
-GM_LOCAL gm_char_t* g_register_x86[] =
+// 定义虚拟寄存器集名字
+gm_char_t *g_virtual_regs_name[VIRTUAL_REG_MAX] =
 {
-    "eax",
-    "ebx",
+    // 空位寄存器(用于判空)
+    "reg_null",
+
+    // 特殊功能寄存器(固定映射，不参与图的着色)
+    "reg_frame",
+    "reg_stack",
+
+    // 调用约定寄存器(可能参与图的预着色)
+    "reg_retval",
+    "reg_arg0",
+    "reg_arg1",
+    "reg_arg2",
+    "reg_arg3",
+    "reg_arg4",
+    "reg_arg5",
+
+    // 通用寄存器(参与图着色分配)
+    "reg_gen0",
+    "reg_gen1",
+    "reg_gen2",
+    "reg_gen3",
+    "reg_gen4",
+    "reg_gen5",
+    "reg_gen6",
+    "reg_gen7",
+    "reg_gen8",
+    "reg_gen9"
 };
 
-GM_LOCAL graph* graph_init(gm_size_t colors)
+
+// 内存池分配
+GM_LOCAL gm_void_t* regs_pool_alloc(gm_size_t size)
+{
+    return gm_region_alloc(g_register_alloc->reg_pool, size);
+}
+
+// 创建图
+GM_LOCAL graph* graph_create(gm_size_t colors)
 {
     graph *g = GM_NULL;
-    g = (graph*)GM_MALLOC(sizeof(graph));
+    g = (graph*)regs_pool_alloc(sizeof(graph));
     if(GM_NULL == g)
     {
-        GM_DEBUG(REG_TAG, "g GM_MALLOC fail\n");
+        GM_DEBUG(REG_TAG, "g regs_pool_alloc fail\n");
         return GM_NULL;
     }
 
     GM_MEMSET((gm_void_t*)g, 0, sizeof(graph));
-
-    g->pool = gm_region_create(REGION_SIZE);
-    if(GM_NULL == g->pool)
-    {
-        GM_DEBUG(REG_TAG, "g->pool gm_region create fail\n");
-        GM_FREE(g);
-        return GM_NULL;
-    }
-
-    g->used_color = (gm_bool_t*)gm_region_alloc(g->pool,
-        sizeof(gm_bool_t) * colors);
-
-    if(GM_NULL == g->used_color)
-    {
-        GM_DEBUG(REG_TAG, "g->used_color alloc fail\n");
-        gm_region_destroy(g->pool);
-        GM_FREE(g);
-        return GM_NULL;
-    }
 
     g->num_colors = colors;
 
     return g;
 }
 
-// 清空图
-GM_LOCAL gm_bool_t graph_clean(graph *g)
+// 创建单个函数分配结果
+GM_LOCAL func_alloc* func_alloc_create(gm_char_t *func_name,
+    gm_size_t num_gen_regs, gm_size_t num_arg_regs)
 {
-    GM_PARAM_CHECK(GM_NULL == g, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == func_name, GM_NULL);
 
-    gm_region_destroy(g->pool);
-
-    g->pool = gm_region_create(REGION_SIZE);
-    if(GM_NULL == g->pool)
+    func_alloc *f = GM_NULL;
+    f = (func_alloc*)regs_pool_alloc(sizeof(func_alloc));
+    if(GM_NULL == f)
     {
-        GM_DEBUG(REG_TAG, "g->pool gm_region create fail\n");
-        GM_FREE(g);
+        GM_DEBUG(REG_TAG, "f regs_pool_alloc fail\n");
         return GM_NULL;
     }
 
-    GM_MEMSET((gm_void_t*)g, 0, sizeof(graph));
-
-    return GM_TRUE;
-}
-
-// 设置图的颜色
-GM_LOCAL gm_bool_t graph_set_colors(graph *g, gm_size_t colors)
-{
-    GM_PARAM_CHECK(GM_NULL == g, GM_FALSE);
-
-    g->num_colors = colors;
-
-    return GM_TRUE;
-}
-
-// 销毁图
-GM_LOCAL gm_bool_t graph_destroy(graph *g)
-{
-    GM_PARAM_CHECK(GM_NULL == g, GM_FALSE);
-
-    if(g->pool)
+    f->conflict_graph = graph_create(num_gen_regs);
+    if(GM_NULL == f->conflict_graph)
     {
-        gm_region_destroy(g->pool);
-    }
-
-    GM_FREE(g);
-    g = GM_NULL;
-
-    return GM_TRUE;
-}
-
-
-// 图的内存池分配
-GM_LOCAL gm_void_t* graph_alloc(gm_size_t size)
-{
-    return gm_region_alloc(g_register_alloc->conflict_graph->pool, size);
-}
-
-
-GM_PUBLIC register_alloc_t* register_alloc_init(ir_context_t *ir)
-{
-    GM_PARAM_CHECK(GM_NULL == ir, GM_NULL);
-
-    if(g_register_alloc)
-    {
-        return g_register_alloc;
-    }
-
-    g_register_alloc = (register_alloc_t*)GM_MALLOC(sizeof(register_alloc_t));
-    if(GM_NULL == g_register_alloc)
-    {
-        GM_DEBUG(REG_TAG, "g_register_alloc GM_MALLOC failn");
+        GM_DEBUG(REG_TAG, "graph_create fail\n");
         return GM_NULL;
     }
 
-    g_register_alloc->ir = ir;
-    g_register_alloc->reigister_name = &g_register_x86;
-    g_register_alloc->num_registers = sizeof(g_register_x86) / sizeof(gm_char_t*);
-    g_register_alloc->conflict_graph = graph_init(g_register_alloc->num_registers);
+    f->simplify_stack = gm_stack_create(REGION_SIZE);
+    if(GM_NULL == f->simplify_stack)
+    {
+        GM_DEBUG(REG_TAG, "gm_stack_create fail\n");
+        return GM_NULL;
+    }
 
-    g_register_alloc->simplify_stack = gm_stack_create(REGION_SIZE);
+    gm_list_init(&f->list);
+    f->func_name = func_name;
+    f->num_arg_regs = num_arg_regs;
+    f->num_gen_regs = num_gen_regs;
 
-    return g_register_alloc;
+    f->stack_frame_size = 0;
+    f->saved_regs_size = 0;
+    f->spill_area_size = 0;
+    f->params_area_size = 0;
+
+    f->spill_list = GM_NULL;
+    f->num_spill = 0;
+
+    return f;
 }
 
-GM_PUBLIC gm_bool_t register_alloc_destroy(register_alloc_t *r)
+// 添加单个函数分配结果
+GM_LOCAL gm_bool_t func_alloc_add(register_alloc_t *r, func_alloc *f)
 {
     GM_PARAM_CHECK(GM_NULL == r, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == f, GM_FALSE);
 
-    graph_destroy(r->conflict_graph);
-    gm_stack_destroy(r->simplify_stack);
-
-    r = GM_NULL;
+    gm_list_insert_tail(&r->func_result->list, &f->list);
+    r->num_func++;
 
     return GM_TRUE;
 }
+
 
 
 // 创建冲突图的节点
 GM_LOCAL graph_node* graph_node_create(gm_char_t *var_name,
-    gm_size_t start_pos, gm_size_t end_pos)
+    gm_size_t var_size, gm_size_t start_pos, gm_size_t end_pos)
 {
     GM_PARAM_CHECK(GM_NULL == var_name, GM_NULL);
 
     graph_node *n = GM_NULL;
-    n = (graph_node*)graph_alloc(sizeof(graph_node));
+    n = (graph_node*)regs_pool_alloc(sizeof(graph_node));
     if(GM_NULL == n)
     {
-        GM_DEBUG(REG_TAG, "n graph_alloc fail\n");
+        GM_DEBUG(REG_TAG, "n regs_pool_alloc fail\n");
         return GM_NULL;
     }
 
     GM_MEMSET((gm_void_t*)n, 0, sizeof(graph_node));
 
     n->var_name = var_name;
+    n->var_size = var_size;
     n->start_pos = start_pos;
     n->end_pos = end_pos;
-    n->color = NO_REGISTER_ALLOC;
+    n->color = VIRTUAL_REG_NULL;
 
     return n;
 }
@@ -189,17 +169,17 @@ GM_LOCAL gm_bool_t* graph_add_edge(graph *g,
 
     graph_edge *edge1_to_2 = GM_NULL;
     graph_edge *edge2_to_1 = GM_NULL;
-    edge1_to_2 = (graph_edge*)graph_alloc(sizeof(graph_edge));
+    edge1_to_2 = (graph_edge*)regs_pool_alloc(sizeof(graph_edge));
     if(GM_NULL == edge1_to_2)
     {
-        GM_DEBUG(REG_TAG, "e graph_alloc fail\n");
+        GM_DEBUG(REG_TAG, "e regs_pool_alloc fail\n");
         return GM_FALSE;
     }
 
-    edge2_to_1 = (graph_edge*)graph_alloc(sizeof(graph_edge));
+    edge2_to_1 = (graph_edge*)regs_pool_alloc(sizeof(graph_edge));
     if(GM_NULL == edge2_to_1)
     {
-        GM_DEBUG(REG_TAG, "e graph_alloc fail\n");
+        GM_DEBUG(REG_TAG, "e regs_pool_alloc fail\n");
         return GM_FALSE;
     }
 
@@ -236,33 +216,6 @@ GM_LOCAL gm_bool_t graph_node_is_confict(graph_node *n1, graph_node *n2)
     return overlaps;
 }
 
-// 打印冲突图
-GM_LOCAL gm_bool_t graph_print(graph *g)
-{
-    GM_PARAM_CHECK(GM_NULL == g, GM_FALSE);
-
-    graph_node *from = GM_NULL;
-    graph_node *to = GM_NULL;
-    graph_edge *edge = GM_NULL;
-
-    GM_PRINTF("***************conflict graph print*************\n");
-    GM_PRINTF("nodes = %d, edges = %d\n", g->num_nodes, g->num_edges);
-    GM_PRINTF("from        to\n");
-    for(from = g->node_list; from; from = from->next_node)
-    {
-        GM_PRINTF("%s  ", from->var_name);
-        for(edge = from->next_edge; edge; edge = edge->next_edge)
-        {
-            GM_PRINTF("  %s", edge->to->var_name);
-        }
-        GM_PRINTF("\n");
-    }
-
-    GM_PRINTF("************************************************\n");
-
-    return GM_TRUE;
-}
-
 
 // 构建阶段：根据变量间的活跃区间是否有重叠来添加边
 GM_LOCAL gm_bool_t graph_build(graph *g)
@@ -270,11 +223,11 @@ GM_LOCAL gm_bool_t graph_build(graph *g)
     GM_PARAM_CHECK(GM_NULL == g, GM_FALSE);
 
     // 自定义一些节点
-    graph_node *v1 = graph_node_create("v1", 1, 3);
-    graph_node *v2 = graph_node_create("v2", 2, 4);
-    graph_node *v3 = graph_node_create("v3", 5, 6);
-    graph_node *v4 = graph_node_create("v4", 5, 6);
-    graph_node *v5 = graph_node_create("v5", 7, 9);
+    graph_node *v1 = graph_node_create("v1", 4, 1, 3);
+    graph_node *v2 = graph_node_create("v2", 4, 1, 3);
+    graph_node *v3 = graph_node_create("v3", 8, 1, 3);
+    graph_node *v4 = graph_node_create("v4", 1, 1, 3);
+    graph_node *v5 = graph_node_create("v5", 2, 1, 3);
 
     graph_node *nodes[] = {v1, v2, v3, v4, v5};
     gm_size_t len = sizeof(nodes) / sizeof(graph_node*);
@@ -328,9 +281,9 @@ GM_LOCAL gm_bool_t graph_remove_node(graph_node *n)
 
 
 // 简化阶段：反复移除度数小于color的节点
-GM_LOCAL gm_bool_t graph_simplify(register_alloc_t *r, gm_size_t color)
+GM_LOCAL gm_bool_t graph_simplify(func_alloc *f, gm_size_t color)
 {
-    GM_PARAM_CHECK(GM_NULL == r, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == f, GM_FALSE);
 
     graph_node *node = GM_NULL;
     gm_bool_t status = GM_TRUE;
@@ -339,23 +292,25 @@ GM_LOCAL gm_bool_t graph_simplify(register_alloc_t *r, gm_size_t color)
     for(; status;)
     {
         status = GM_FALSE;
-        for(node = r->conflict_graph->node_list; node; node = node->next_node)
+        for(node = f->conflict_graph->node_list; node; node = node->next_node)
         {
             if(GM_FALSE == node->is_removed &&
                 GM_FALSE == node->is_precolored &&
-                GM_FALSE == node->degree < color)
+                node->degree < color &&
+                node->color == VIRTUAL_REG_NULL)
             {
                 // 移除这个节点
                 status = graph_remove_node(node);
                 if(status)
                 {
                     // 压入简化栈中
-                    gm_stack_push(r->simplify_stack, node);
+                    gm_stack_push(f->simplify_stack, node);
                     break;  // 退出循环，重新扫描，图的结构改变了
                 }
             }
         }
     }
+    return GM_TRUE;
 }
 
 // 当没有度数小于color的节点时，选择要溢出的节点
@@ -385,47 +340,74 @@ GM_LOCAL graph_node* graph_select_spill_node(graph *g)
 }
 
 
-// 溢出节点
-GM_LOCAL gm_bool_t graph_spill_node(register_alloc_t *r, graph_node *n)
+// 创建溢出节点
+GM_LOCAL spill_node* func_alloc_create_spill_node(func_alloc *f, graph_node *n)
 {
-    GM_PARAM_CHECK(GM_NULL == r, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == f, GM_NULL);
+    GM_PARAM_CHECK(GM_NULL == n, GM_NULL);
+
+    spill_node *spill = GM_NULL;
+    spill = (spill_node*)regs_pool_alloc(sizeof(spill_node));
+    if(GM_NULL == spill)
+    {
+        GM_DEBUG(REG_TAG, "n regs_pool_alloc fail\n");
+        return GM_NULL;
+    }
+
+    spill->node = n;
+    spill->name = n->var_name;
+    spill->var_size = n->var_size;
+    spill->alignment = n->alignment;
+    spill->stack_offset = 0;
+
+    return spill;
+}
+
+// 溢出节点
+GM_LOCAL gm_bool_t func_alloc_handle_spill_node(func_alloc *f, graph_node *n)
+{
+    GM_PARAM_CHECK(GM_NULL == f, GM_FALSE);
     GM_PARAM_CHECK(GM_NULL == n, GM_FALSE);
 
+    spill_node *spill = GM_NULL;
 
-    // 溢出的节点标记为移除了
-    n->is_removed = GM_TRUE;
+    // 移出溢出的节点
+    n->is_spilled = GM_TRUE;
+    graph_remove_node(n);
+
+    spill = func_alloc_create_spill_node(f, n);
+    if(GM_NULL == spill)
+    {
+        GM_DEBUG(REG_TAG, "func_alloc_create_spill_node fail\n");
+        return GM_FALSE;
+    }
 
 
     // 分配栈空间
+    f->spill_area_size += n->var_size;
+
+    // 插入溢出节点
+    spill->next = f->spill_list;
+    f->spill_list = spill;
+    f->num_spill++;
 
     return GM_TRUE;
 }
 
-// 清空寄存器使用情况数组
-GM_LOCAL gm_bool_t graph_clear_used_color(graph *g)
-{
-    GM_PARAM_CHECK(GM_NULL == g, GM_FALSE);
-
-    GM_MEMSET((gm_void_t*)g->used_color, 0, sizeof(gm_bool_t) * g->num_colors);
-
-    return GM_TRUE;
-}
 
 // 给单个节点分配颜色
-GM_LOCAL gm_bool_t graph_assign_color_to_node(register_alloc_t *r, 
-    graph_node *n)
+GM_LOCAL gm_bool_t graph_assign_color_to_node(func_alloc *f, graph_node *n)
 {
-    GM_PARAM_CHECK(GM_NULL == r, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == f, GM_FALSE);
     GM_PARAM_CHECK(GM_NULL == n, GM_FALSE);
 
     graph_edge *edge = GM_NULL;
     graph_node *neighbor = GM_NULL;
     gm_size_t available_color  = 0;
-    gm_size_t k = r->conflict_graph->num_colors;
-    gm_bool_t *used_color = r->conflict_graph->used_color;
+    gm_size_t k = f->conflict_graph->num_colors;
 
     // 1、收集邻居使用过的颜色
-    graph_clear_used_color(r->conflict_graph);
+    gm_bool_t used_color[VIRTUAL_REG_GEN_NUM] = {GM_FALSE};
 
     for(edge = n->next_edge; edge; edge = edge->next_edge)
     {
@@ -433,10 +415,10 @@ GM_LOCAL gm_bool_t graph_assign_color_to_node(register_alloc_t *r,
 
         // 只考虑已经着色且不是溢出节点的邻居
         if(GM_FALSE == neighbor->is_spilled &&
-            NO_REGISTER_ALLOC != neighbor->color &&
-            neighbor->color < k)
+            VIRTUAL_REG_NULL != neighbor->color &&
+            neighbor->color - VIRTUAL_REG_GEN_START < k)
         {
-            used_color[neighbor->color] = GM_TRUE;
+            used_color[neighbor->color - VIRTUAL_REG_GEN_START] = GM_TRUE;
             GM_DEBUG(REG_TAG, "neighbor %s use color %d\n",
                neighbor->var_name , neighbor->color);
         }
@@ -460,23 +442,23 @@ GM_LOCAL gm_bool_t graph_assign_color_to_node(register_alloc_t *r,
         return GM_FALSE;
     }
 
-    n->color = available_color;
+    n->color = available_color + VIRTUAL_REG_GEN_START;
 
     return GM_TRUE;
 }
 
 // 着色阶段：分配寄存器
-GM_LOCAL gm_bool_t graph_color_with_register(register_alloc_t *r)
+GM_LOCAL gm_bool_t graph_color_with_register(func_alloc *f)
 {
-    GM_PARAM_CHECK(GM_NULL == r, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == f, GM_FALSE);
 
     graph_node *n = GM_NULL;
     gm_bool_t status = GM_FALSE;
 
     // 不断从栈中取出节点进行着色
-    for(; gm_stack_is_empty(r->simplify_stack); )
+    for(; GM_FALSE == gm_stack_is_empty(f->simplify_stack); )
     {
-        n = gm_stack_pop(r->simplify_stack);
+        n = gm_stack_pop(f->simplify_stack);
         if(GM_NULL == n)
         {
             GM_DEBUG(REG_TAG, "gm_stack_pop fail\n");
@@ -487,11 +469,11 @@ GM_LOCAL gm_bool_t graph_color_with_register(register_alloc_t *r)
         n->is_removed = GM_FALSE;
 
         // 分配寄存器
-        status = graph_assign_color_to_node(r, n);
+        status = graph_assign_color_to_node(f, n);
         if(GM_FALSE == status)
         {
             // 着色失败，需要溢出
-            graph_spill_node(r, n);
+            func_alloc_handle_spill_node(f, n);
         }
     }
 
@@ -499,9 +481,9 @@ GM_LOCAL gm_bool_t graph_color_with_register(register_alloc_t *r)
 }
 
 // 着色算法主流程
-GM_LOCAL gm_bool_t graph_color_main(register_alloc_t *r)
+GM_LOCAL gm_bool_t graph_color_main(func_alloc *f)
 {
-    GM_PARAM_CHECK(GM_NULL == r, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == f, GM_FALSE);
 
     gm_bool_t all_removed = GM_TRUE;
     graph_node *n = GM_NULL;
@@ -510,12 +492,12 @@ GM_LOCAL gm_bool_t graph_color_main(register_alloc_t *r)
     for( ;1; )
     {
         // 1、简化图
-        graph_simplify(r, r->num_registers);
+        graph_simplify(f, f->num_gen_regs);
 
         all_removed = GM_TRUE;
 
         // 2、检查所有节点是否已经处理
-        for(n = r->conflict_graph->node_list; n; n = n->next_node)
+        for(n = f->conflict_graph->node_list; n; n = n->next_node)
         {
             // 存在没有处理的节点
             if(GM_FALSE == n->is_removed && GM_FALSE == n->is_precolored)
@@ -528,25 +510,91 @@ GM_LOCAL gm_bool_t graph_color_main(register_alloc_t *r)
         // 3、所有节点处理完，开始着色
         if(all_removed)
         {
-            graph_color_with_register(r);
+            graph_color_with_register(f);
             break;  // 退出完成着色
         }
         // 4、将没有处理的节点进行溢出
         else
         {
-            spill_node = graph_select_spill_node(r->conflict_graph);
+            spill_node = graph_select_spill_node(f->conflict_graph);
             if(GM_NULL == spill_node)
             {
                 GM_DEBUG(REG_TAG, "graph_select_spill_node fail\n");
                 return GM_FALSE;
             }
 
-            graph_spill_node(r, spill_node);
+            func_alloc_handle_spill_node(f, spill_node);
         }
     }
 
     return GM_TRUE;
 }
+
+// 打印冲突图
+GM_LOCAL gm_bool_t graph_print(graph *g)
+{
+    GM_PARAM_CHECK(GM_NULL == g, GM_FALSE);
+
+    graph_node *from = GM_NULL;
+    graph_node *to = GM_NULL;
+    graph_edge *edge = GM_NULL;
+
+    GM_PRINTF("***************conflict graph print*************\n");
+    GM_PRINTF("nodes = %d, edges = %d\n", g->num_nodes, g->num_edges);
+    GM_PRINTF("from        to\n");
+    for(from = g->node_list; from; from = from->next_node)
+    {
+        GM_PRINTF("%s  ", from->var_name);
+        for(edge = from->next_edge; edge; edge = edge->next_edge)
+        {
+            GM_PRINTF("  %s", edge->to->var_name);
+        }
+        GM_PRINTF("\n");
+    }
+
+    GM_PRINTF("************************************************\n");
+
+    return GM_TRUE;
+}
+
+// 打印寄存器分配结果
+GM_LOCAL gm_bool_t register_alloc_print(register_alloc_t *r)
+{
+    GM_PARAM_CHECK(GM_NULL == r, GM_FALSE);
+
+    func_alloc *f = GM_NULL;
+    graph_node *n = GM_NULL;
+    gm_list_t *pos = GM_NULL;
+
+    GM_PRINTF("*********virtual register alloc result********\n");
+    gm_list_for_each(pos, &r->func_result->list)
+    {
+        f = gm_list_entry(pos, func_alloc, list);
+        if(GM_NULL == f)
+        {
+            GM_DEBUG(REG_TAG, "gm_list_entry fail\n");
+            return GM_FALSE;
+        }
+        GM_PRINTF("func:%s\n", f->func_name);
+        GM_PRINTF("name<start:end>\t size\t reg\n");
+        for(n = f->conflict_graph->node_list; n; n = n->next_node)
+        {
+            if(n->is_spilled)
+            {
+                GM_PRINTF("%s<%d:%d>\t\t%d\t spill\n",n->var_name,
+                    n->start_pos, n->end_pos, n->var_size);
+            }
+            else
+            {
+                GM_PRINTF("%s<%d:%d>\t\t%d\t%s\n",n->var_name,
+                    n->start_pos, n->end_pos, n->var_size, r->regs_name[n->color]);
+            }
+        }
+    }
+
+    return GM_TRUE;
+}
+
 
 // 应用分配结果到IR
 GM_PUBLIC gm_bool_t register_alloc_apply_ir(register_alloc_t *r)
@@ -564,11 +612,15 @@ GM_PUBLIC gm_bool_t register_alloc_start()
     GM_PARAM_CHECK(GM_NULL == g_register_alloc, GM_FALSE);
 
     gm_bool_t status = GM_FALSE;
+    func_alloc *f = GM_NULL;
 
     GM_DEBUG(REG_TAG, "start\n");
 
+    // f = func_alloc_create("main", VIRTUAL_REG_GEN_NUM, VIRTUAL_REG_ARG_NUM);
+    f = func_alloc_create("main", 4, VIRTUAL_REG_ARG_NUM);
+
     // 1、构建冲突图
-    status = graph_build(g_register_alloc->conflict_graph);
+    status = graph_build(f->conflict_graph);
     if(GM_FALSE == status)
     {
         GM_DEBUG(REG_TAG, "graph_build fail\n");
@@ -576,20 +628,83 @@ GM_PUBLIC gm_bool_t register_alloc_start()
     }
 
     // 2、打印冲突图
-    graph_print(g_register_alloc->conflict_graph);
+    graph_print(f->conflict_graph);
 
     // 3、开始分配寄存器
-    status = graph_color_main(g_register_alloc);
+    status = graph_color_main(f);
     if(GM_FALSE == status)
     {
         GM_DEBUG(REG_TAG, "graph_color_main fail\n");
         return GM_FALSE;
     }
 
+    func_alloc_add(g_register_alloc, f);
+
+    register_alloc_print(g_register_alloc);
+
     // 4、应用分配结果到IR
-    register_alloc_apply_ir(g_register_alloc);
+    // register_alloc_apply_ir(g_register_alloc);
 
     GM_DEBUG(REG_TAG, "finish\n");
+
+    return GM_TRUE;
+}
+
+// 创建寄存器分配上下文
+GM_PUBLIC register_alloc_t* register_alloc_init(ir_context_t *ir)
+{
+    GM_PARAM_CHECK(GM_NULL == ir, GM_NULL);
+
+    func_alloc *f = GM_NULL;
+
+    if(g_register_alloc)
+    {
+        return g_register_alloc;
+    }
+
+    g_register_alloc = (register_alloc_t*)GM_MALLOC(sizeof(register_alloc_t));
+    if(GM_NULL == g_register_alloc)
+    {
+        GM_DEBUG(REG_TAG, "g_register_alloc GM_MALLOC failn");
+        return GM_NULL;
+    }
+
+    g_register_alloc->reg_pool = gm_region_create(REGION_SIZE);
+    if(GM_NULL == g_register_alloc->reg_pool)
+    {
+        GM_DEBUG(REG_TAG, "gm_region_create fail\n");
+        GM_FREE(g_register_alloc);
+        return GM_NULL;
+    }
+
+    g_register_alloc->ir = ir;
+
+    g_register_alloc->num_func = 0;
+    g_register_alloc->func_result = (func_alloc*)regs_pool_alloc(sizeof(func_alloc));
+    GM_MEMSET((gm_void_t*)g_register_alloc->func_result, 0, sizeof(func_alloc));
+
+    gm_list_init(&g_register_alloc->func_result->list);
+
+    g_register_alloc->num_gen_regs = VIRTUAL_REG_GEN_NUM;
+    g_register_alloc->num_arg_regs = VIRTUAL_REG_ARG_NUM;
+
+    g_register_alloc->regs_name = g_virtual_regs_name;
+
+    g_register_alloc->frame_ptr = REG_FRAME_PTR_NAME;
+    g_register_alloc->stack_ptr = REG_STACK_PTR_NAME;
+    g_register_alloc->return_ptr =REG_RETURN_PTR_NAME;
+
+    return g_register_alloc;
+}
+
+// 销毁寄存器分配上下文
+GM_PUBLIC gm_bool_t register_alloc_destroy(register_alloc_t *r)
+{
+    GM_PARAM_CHECK(GM_NULL == r, GM_FALSE);
+
+    gm_region_destroy(r->reg_pool);
+    GM_FREE(r);
+    r = GM_NULL;
 
     return GM_TRUE;
 }

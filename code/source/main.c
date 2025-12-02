@@ -7,6 +7,7 @@
 #include "lexer.h"
 #include "parser.h"
 #include "semantic.h"
+#include "arch.h"
 #include "ir_gen.h"
 #include "register_alloc.h"
 #include "asm_gen.h"
@@ -30,9 +31,13 @@ int test(void)
     semantic_context_t *semantic = GM_NULL;
     ir_context_t *ir = GM_NULL;
     register_alloc_t *reg = GM_NULL;
+    target_arch_config *target_arch = GM_NULL;
+    
 
     do
     {
+        target_arch = target_arch_config_init(ARCH_X86);
+
         lexer_init();
         parser = parser_init();
         status = parser_analysis();
@@ -89,6 +94,11 @@ int test(void)
     }
 
     lexer_destroy();
+
+    if(target_arch)
+    {
+        target_arch_config_destroy(target_arch);
+    }
 
     return 0;
 }
