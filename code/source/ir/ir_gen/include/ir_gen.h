@@ -54,6 +54,7 @@ typedef struct ir_instruction
     gm_char_t *src1;        // 
     gm_char_t *src2;        // 可选
     gm_char_t *op_msg;
+    gm_size_t var_size;     // 变量大小专用
     gm_list_t list;
 } ir_instruction;
 

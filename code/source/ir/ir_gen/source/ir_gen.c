@@ -119,6 +119,7 @@ GM_LOCAL ir_instruction* create_ir_instruction(IR_INSTRUCTION_TYPE type,
     i->src1 = src1;
     i->src2 = src2;
     i->op_msg = op_msg;
+    i->var_size = 0;
 
     gm_list_init(&i->list);
 
@@ -303,6 +304,7 @@ gm_bool_t ir_visit_var_decl(ast_var_decl_node* node, gm_void_t *context)
     // 生成栈空间分配指令
     instr = create_ir_instruction(IR_ALLOCA, GM_NULL,
         node->var_name->name, GM_NULL, IR_ALLOCA_MSG);
+    instr->var_size = node->var_type->type_size;
 
     add_ir_instruction(ctx, ctx->current_block->instr ,instr);
 
@@ -366,6 +368,7 @@ gm_bool_t ir_visit_func_decl(ast_func_decl_node* node, gm_void_t *context)
     // 生成函数标签指令
     instr = create_ir_instruction(IR_LABEL,
         GM_NULL, entry_block->label, GM_NULL, IR_LABEL_MSG);
+    instr->var_size = node->return_type->type_size;
 
     add_ir_instruction(ctx, ctx->current_block->instr, instr);
 

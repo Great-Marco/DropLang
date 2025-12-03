@@ -85,7 +85,10 @@ include_directories(
     ${CODE_PATH}/source/compiler/lexer/include
     ${CODE_PATH}/source/compiler/parser/include
     ${CODE_PATH}/source/compiler/semantic/include
-    ${CODE_PATH}/source/ir_asm/include
+    ${CODE_PATH}/source/ir/ir_gen/include
+    ${CODE_PATH}/source/ir/ir_opt/include
+    ${CODE_PATH}/source/ir/reg_alloc/include
+    ${CODE_PATH}/source/assembly/include
     ${CODE_PATH}/source/linker/include
 )
 
@@ -93,7 +96,8 @@ include_directories(
 add_subdirectory(source/utils)
 add_subdirectory(source/preprocessor)
 add_subdirectory(source/compiler)
-add_subdirectory(source/ir_asm)
+add_subdirectory(source/ir)
+add_subdirectory(source/assembly)
 add_subdirectory(source/linker)
 
 
@@ -102,7 +106,8 @@ target_link_libraries(droplang PRIVATE
     utils
     preprocessor
     compiler
-    ir_asm
+    ir
+    assembly
     linker
 )
 

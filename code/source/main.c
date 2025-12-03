@@ -7,9 +7,10 @@
 #include "lexer.h"
 #include "parser.h"
 #include "semantic.h"
-#include "arch.h"
 #include "ir_gen.h"
+#include "ir_opt.h"
 #include "register_alloc.h"
+#include "arch.h"
 #include "asm_gen.h"
 #include "linker.h"
 
@@ -110,7 +111,6 @@ int main(int argc, char *argv[])
     printf("Welcome to DropLang!\n");
 #if GM_TEST
     test();
-
 #else 
     // 1、预处理阶段
     // preprocessor();
