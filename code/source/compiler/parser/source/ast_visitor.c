@@ -1,6 +1,6 @@
 
 
-#include "parser.h"
+#include "ast_visitor.h"
 
 // 统一的 astnode 访问接口
 GM_PUBLIC gm_bool_t astnode_visit(astnode* node,

@@ -48,7 +48,7 @@ int test(void)
             break;
         }
 
-        semantic = semantic_init(parser->program);
+        semantic = semantic_init(parser->tree->root, parser->table);
         status = semantic_analysis();
         if(GM_FALSE == status)
         {
@@ -57,7 +57,7 @@ int test(void)
         }
 
         // ir.txt 在输出结果目录
-        ir = ir_init(parser->program, "ir.txt");
+        ir = ir_init(parser->tree->root, "ir.txt");
         status = ir_generate();
         if(GM_FALSE == status)
         {

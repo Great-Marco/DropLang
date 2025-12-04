@@ -1,7 +1,7 @@
 
 
 #include "semantic.h"
-#include "gm_string.h"
+#include "type_about.h"
 
 gm_bool_t semantic_visit_container(ast_container_node* node, gm_void_t *context);
 gm_bool_t semantic_visit_type(ast_type_node* node, gm_void_t *context);
@@ -109,34 +109,9 @@ gm_bool_t semantic_visit_var_decl(ast_var_decl_node* node, gm_void_t *context)
     GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
 
     gm_bool_t status = GM_FALSE;
-    symbol_entry *entry = GM_NULL;
     ast_type_node *expr_type = GM_NULL;
     semantic_context_t *ctx = (semantic_context_t*)context;
-
-    scope *current = ctx->table->current;
     gm_char_t *name = node->var_name->name;
-
-    // 检查是否重定义
-    status = check_redefinition(current, name);
-    if(status)
-    {
-        GM_DEBUG(SMTC_TAG, "var \"%s\" redefinition\n", name);
-        return GM_FALSE;
-    }
-
-    entry = scope_alloc_symbol_entry(current);
-    if(GM_NULL == entry)
-    {
-        GM_DEBUG(SMTC_TAG, "scope_alloc_symbol_entry fail\n");
-        return GM_FALSE;
-    }
-
-    entry->name = name;
-    entry->is_func = GM_FALSE;
-    entry->data.var = node;
-
-    // 变量加入符号表
-    scope_add_symbol(current, entry);
 
     // 检查初始化表达式和变量类型是否兼容
     if(node->init_value)
@@ -149,7 +124,7 @@ gm_bool_t semantic_visit_var_decl(ast_var_decl_node* node, gm_void_t *context)
             return GM_FALSE;
         }
 
-        status = is_type_compatible(node->var_type , expr_type, GM_TRUE);
+        status = is_type_compatible(node->var_type, expr_type, GM_TRUE);
         if(GM_FALSE == status)
         {
             // 打印两者类型
@@ -172,36 +147,12 @@ gm_bool_t semantic_visit_func_decl(ast_func_decl_node* node, gm_void_t *context)
     symbol_entry *entry = GM_NULL;
     semantic_context_t *ctx = (semantic_context_t*)context;
 
-    scope *new_scope = GM_NULL;
     scope *current_scope = ctx->table->current;
     gm_char_t *name = node->func_name->name;
     ast_type_node *old_return_type = GM_NULL;
 
-    // 检查是否重定义
-    status = check_redefinition(current_scope, name);
-    if(status)
-    {
-        GM_DEBUG(SMTC_TAG, "function \"%s\" redefinition\n", name);
-        return GM_FALSE;
-    }
-
-    entry = scope_alloc_symbol_entry(current_scope);
-    if(GM_NULL == entry)
-    {
-        GM_DEBUG(SMTC_TAG, "scope_alloc_symbol_entry fail\n");
-        return GM_FALSE;
-    }
-
-    entry->name = name;
-    entry->is_func = GM_TRUE;
-    entry->data.func = node;
-
-    // 函数名加入符号表
-    scope_add_symbol(current_scope, entry);
-
-    // 进入新的作用域
-    new_scope = enter_new_scope(current_scope, name);
-    ctx->table->current = new_scope;
+    // 进入函数的作用域
+    ctx->table->current = node->func_scope;
 
     // 检查参数列表
     status = semantic_visit(node->params, context);
@@ -226,8 +177,8 @@ gm_bool_t semantic_visit_func_decl(ast_func_decl_node* node, gm_void_t *context)
         }
     }
 
-    // 退出作用域，恢复返回值类型
-    exit_current_scope(new_scope);
+    // 退出函数作用域，恢复返回值类型
+    ctx->table->current = current_scope;
     ctx->current_return_type = old_return_type;
 
     return GM_TRUE;
@@ -378,6 +329,7 @@ gm_bool_t semantic_visit_var_ref(ast_var_ref_node* node, gm_void_t *context)
 
     semantic_context_t *ctx = (semantic_context_t*)context;
     symbol_entry *entry = GM_NULL;
+    ast_var_decl_node *var = GM_NULL;
 
     // 检查变量是否存在
     entry = scope_find_symbol(ctx->table->current, node->var->name);
@@ -389,7 +341,8 @@ gm_bool_t semantic_visit_var_ref(ast_var_ref_node* node, gm_void_t *context)
     }
 
     // 设置变量引用类型，从符号表获取
-    node->expr_type = entry->data.var->var_type;
+    var = (ast_var_decl_node*)entry->data;
+    node->expr_type = var->var_type;
 
     return GM_TRUE;
 }
@@ -403,6 +356,7 @@ gm_bool_t semantic_visit_func_call(ast_func_call_node* node, gm_void_t *context)
     semantic_context_t *ctx = (semantic_context_t*)context;
     symbol_entry *entry = GM_NULL;
     gm_char_t *name = GM_NULL;
+    ast_func_decl_node *func = GM_NULL;
 
     name = node->func->data.indentifier->name;
 
@@ -416,13 +370,14 @@ gm_bool_t semantic_visit_func_call(ast_func_call_node* node, gm_void_t *context)
     }
 
     // 检查函数参数是否匹配，可以直接比较地址值，因为符号表直接存储
-    if(node->args != entry->data.func->params->data.container)
+    func = (ast_func_decl_node*)entry->data;
+    if(node->args != func->params->data.container)
     {
         return GM_FALSE;
     }
 
     // 设置函数返回值类型，从符号表获取
-    node->expr_type = entry->data.func->return_type;
+    node->expr_type = func->return_type;
 
     return GM_TRUE;
 }
@@ -445,9 +400,10 @@ gm_bool_t semantic_visit_start(semantic_context_t *context)
 }
 
 // 语义分析上下文初始化
-GM_PUBLIC semantic_context_t* semantic_init(astnode *root)
+GM_PUBLIC semantic_context_t* semantic_init(astnode *root, symbol_table_t *table)
 {
     GM_PARAM_CHECK(GM_NULL == root, GM_NULL);
+    GM_PARAM_CHECK(GM_NULL == table, GM_NULL);
 
     if(g_semantic_context)
     {
@@ -463,7 +419,7 @@ GM_PUBLIC semantic_context_t* semantic_init(astnode *root)
 
     g_semantic_context->root = root;
     g_semantic_context->visitor = &g_semantic_visitor;
-    g_semantic_context->table = symbol_table_init();
+    g_semantic_context->table = table;
     g_semantic_context->current_return_type = GM_NULL;
     g_semantic_context->error_count = 0;
 
@@ -475,8 +431,9 @@ GM_PUBLIC gm_bool_t semantic_destroy(semantic_context_t *context)
 {
     GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
 
+    GM_MEMSET((gm_void_t*)context, 0, sizeof(semantic_context_t));
     GM_FREE(context);
-    g_semantic_context = GM_NULL;
+    context = GM_NULL;
 
     return GM_TRUE;
 }

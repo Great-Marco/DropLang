@@ -2,7 +2,7 @@
 #define __IR_GEN_H__
 
 #include "DropLang.h"
-#include "parser.h"
+#include "ast_visitor.h"
 
 #define IR_TAG      "ir"
 

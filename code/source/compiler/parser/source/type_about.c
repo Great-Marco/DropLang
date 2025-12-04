@@ -337,3 +337,46 @@ GM_PUBLIC ast_type_node* infer_binary_expr_node(ast_binary_expr_node* expr)
 }
 
 
+GM_PUBLIC gm_size_t get_var_type_size(ast_type_node *type)
+{
+    GM_PARAM_CHECK(GM_NULL == type, 0);
+
+    gm_size_t size = 0;
+    switch (type->kind)
+    {
+        case TYPE_BASIC:
+
+            switch (type->data.basic_type)
+            {
+                case BASIC_CHAR:
+                    size = 1;
+                    break;
+                case BASIC_INT:
+                    size = 4;
+                    break;
+                case BASIC_DOUBLE:
+                    size = 8;
+                    break;
+                default:
+                    break;
+            }
+            break;
+
+        case TYPE_POINTER:
+            size = get_pointer_size(32); // 需要根据命令行确定系统架构
+            break;
+
+        case TYPE_ARRAY:
+            // 递归计算数组元素的大小
+            size = get_var_type_size(type->data.array.elem_type);
+            size *= type->data.array.size;
+            break;
+
+        default:
+            break;
+    }
+
+    type->type_size = size;
+    return size;
+}
+

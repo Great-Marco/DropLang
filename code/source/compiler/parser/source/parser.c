@@ -203,7 +203,8 @@ GM_LOCAL ast_type_node* parse_type_specifier_and_declarator(Parser *parser,
     gm_bool_t isArray = GM_FALSE;
 
     gm_int8_t array_dis = 0;
-    gm_int8_t pointer_dis = 0;;
+    gm_int8_t pointer_dis = 0;
+    gm_size_t type_size = 0;
 
     // 解析const, static等
     for( ; ; )
@@ -573,6 +574,14 @@ astnode* parse_var_declaration(Parser *parser)
         return GM_NULL;
     }
 
+    // 检查是否重定义
+    status = check_redefinition(parser->table->current, name_token.text);
+    if(status)
+    {
+        GM_DEBUG(PARSER_TAG, "var \"%s\" redefinition\n", name_token.text);
+        return GM_NULL;
+    }
+
     // 函数名
     var_name = create_ast_identifier_node(name_token.text);
 
@@ -596,6 +605,10 @@ astnode* parse_var_declaration(Parser *parser)
 
     var = create_ast_var_decl_node(var_type, var_name, init_value);
     var_astnode = create_wrap_astnode(ASTNODE_VARIABLE_DECL, var);
+
+    // 收集该变量
+    symbol_table_collect_symbol(parser->table, var_name->name,
+        SYMBOL_TMP_VAR, var, var_type->type_size);
 
     return var_astnode;
 }
@@ -623,11 +636,23 @@ astnode* parse_func_param_list(Parser *parser)
             break;
         }
 
+        // 检查是否重定义
+        status = check_redefinition(parser->table->current, name_token.text);
+        if(status)
+        {
+            GM_DEBUG(PARSER_TAG, "var \"%s\" redefinition\n", name_token.text);
+            return GM_NULL;
+        }
+
         var_name = create_ast_identifier_node(name_token.text);
         var = create_ast_var_decl_node(var_type, var_name, GM_NULL);
 
         var_astnode = create_wrap_astnode(ASTNODE_VARIABLE_DECL, var);
         container_add_child(params, var_astnode);
+
+        // 收集该变量
+        symbol_table_collect_symbol(parser->table,
+            var_name->name, SYMBOL_FUNC_ARG_VAR, var, var_type->type_size);
 
         // 右括号退出
         t = get_cur_token();
@@ -732,6 +757,7 @@ astnode* parse_block_stmt(Parser *parser)
     return body;
 }
 
+// 解析函数声明或者调用
 astnode* parse_func_declare_or_def(Parser *parser)
 {
     GM_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -740,7 +766,7 @@ astnode* parse_func_declare_or_def(Parser *parser)
     Token name_token = {0};
 
     gm_bool_t status = GM_FALSE;
-
+    gm_size_t type_size = 0;
     ast_type_node *return_type = GM_NULL;
     ast_identifier_node *func_name = GM_NULL;
     astnode *params = GM_NULL;
@@ -748,11 +774,24 @@ astnode* parse_func_declare_or_def(Parser *parser)
     ast_func_decl_node *func = GM_NULL;
     astnode *func_astnode = GM_NULL;
 
+    scope *new_scope = GM_NULL;
+    scope *current_scope = GM_NULL;
+    symbol_table_t *func_symbol_table = GM_NULL;
+
     // 返回值类型
     return_type = parse_type_specifier_and_declarator(parser, &name_token, &status);
     if((GM_FALSE == status) || (GM_NULL == return_type))
     {
         GM_DEBUG(PARSER_TAG, "parse_type_specifier_and_declarator fail\n");
+        return GM_NULL;
+    }
+
+    // TODO：可增加函数名查重检查，注意函数重载
+    // 检查是否重定义
+    status = check_redefinition(parser->table->current, name_token.text);
+    if(status)
+    {
+        GM_DEBUG(PARSER_TAG, "var \"%s\" redefinition\n", name_token.text);
         return GM_NULL;
     }
 
@@ -765,6 +804,9 @@ astnode* parse_func_declare_or_def(Parser *parser)
         GM_DEBUG(PARSER_TAG, "Error: expect a '(', but token is '%s'\n", get_cur_token()->text);
         return GM_NULL;
     }
+
+    current_scope = parser->table->current;
+    new_scope = enter_new_scope(current_scope, func_name->name);
 
     // 解析函数参数
     params = parse_func_param_list(parser);
@@ -810,8 +852,15 @@ astnode* parse_func_declare_or_def(Parser *parser)
         }
     }
 
-    func = create_ast_func_decl_node(return_type, func_name, params, body);
+    exit_current_scope(new_scope);
+    parser->table->current = current_scope;
+
+    func = create_ast_func_decl_node(return_type, func_name, params, body, new_scope);
     func_astnode = create_wrap_astnode(ASTNODE_FUNCTION_DECL, func);
+
+    // 收集函数名，可拓展函数重载
+    symbol_table_collect_symbol(parser->table, func_name->name,
+         SYMBOL_FUNC, func, return_type->type_size);
 
     return func_astnode;
 }
@@ -937,10 +986,8 @@ GM_PUBLIC Parser* parser_init(gm_void_t)
 
     GM_MEMSET((gm_void_t*)g_parser, 0, sizeof(Parser));
 
-    g_parser->node_pool = gm_region_create(REGION_SIZE);
-    g_parser->string_pool = gm_string_table_create();
-    g_parser->type_pool = create_type_pool();
-    g_parser = g_parser;
+    g_parser->tree = ast_init();
+    g_parser->table = symbol_table_init("test.c" , REGION_SIZE);
 
     return g_parser;
 }
@@ -948,20 +995,14 @@ GM_PUBLIC Parser* parser_init(gm_void_t)
 GM_PUBLIC gm_bool_t parser_destroy(Parser *p)
 {
     GM_PARAM_CHECK(GM_NULL == p, GM_FALSE);
-    gm_region_destroy(p->node_pool);
+
+    ast_destroy(p->tree);
+    symbol_table_destroy(p->table);
+    p = GM_NULL;
 
     return GM_TRUE;
 }
 
-GM_PUBLIC gm_void_t* parser_alloc(gm_size_t size)
-{
-    return gm_region_alloc(g_parser->node_pool, size);
-}
-
-GM_PUBLIC gm_uint8_t* parser_string_alloc(gm_char_t *string, gm_int32_t length)
-{
-    return gm_string_table_strdup(g_parser->string_pool, string, length);
-}
 
 GM_PUBLIC gm_bool_t parser_analysis(gm_void_t)
 {
@@ -969,8 +1010,7 @@ GM_PUBLIC gm_bool_t parser_analysis(gm_void_t)
     GM_DEBUG(PARSER_TAG, "start\n");
 
     astnode *n = GM_NULL;
-
-    g_parser->program = create_program_node();
+    g_parser->tree->root = create_program_node();
 
     GlobalStmtType cur_type = STMT_UNKNOWN;
 
@@ -985,7 +1025,7 @@ GM_PUBLIC gm_bool_t parser_analysis(gm_void_t)
 
         GM_DEBUG(PARSER_TAG, "create astnode\n");
         g_parser->stmt_num++;
-        container_add_child(g_parser->program, n);
+        container_add_child(g_parser->tree->root, n);
     }
 
     GM_DEBUG(PARSER_TAG, "ast tree build success!\n\n");

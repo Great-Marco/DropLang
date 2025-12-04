@@ -27,11 +27,11 @@ include_directories(
 add_library(compiler STATIC
     ${CODE_PATH}/source/compiler/lexer/source/lexer.c
     ${CODE_PATH}/source/compiler/parser/source/parser.c
+    ${CODE_PATH}/source/compiler/parser/source/type_about.c
     ${CODE_PATH}/source/compiler/parser/source/ast_builder.c
     ${CODE_PATH}/source/compiler/parser/source/ast_visitor.c
-    ${CODE_PATH}/source/compiler/parser/source/type_about.c
+    ${CODE_PATH}/source/compiler/parser/source/symbol_table.c
     ${CODE_PATH}/source/compiler/semantic/source/semantic.c
-    ${CODE_PATH}/source/compiler/semantic/source/symbol_table.c
 )
 
 # target_link_libraries(DropLang PRIVATE
