@@ -3,6 +3,7 @@
 
 #include "DropLang.h"
 #include "ast_visitor.h"
+#include "gm_hashtable.h"
 
 #define IR_TAG      "ir"
 
@@ -47,6 +48,27 @@ typedef enum
 } IR_OPERATOR;
 
 
+// 变量
+typedef struct var_info
+{
+    gm_char_t *var_name;
+    gm_uint32_t first_use;
+    gm_uint32_t last_use;
+    gm_size_t var_size;
+    gm_bool_t is_tmp;
+} var_info;
+
+
+// 函数级别的变量信息表
+// typedef struct var_list
+// {
+//     gm_hashtable_t *var_table;      // 存储var_info
+//     gm_list_t list;
+//     gm_size_t var_count;
+// } var_list;
+
+
+// 指令
 typedef struct ir_instruction
 {
     IR_INSTRUCTION_TYPE type;
@@ -54,11 +76,12 @@ typedef struct ir_instruction
     gm_char_t *src1;        // 
     gm_char_t *src2;        // 可选
     gm_char_t *op_msg;
-    gm_size_t var_size;     // 变量大小专用
+    // gm_size_t var_size;     // 变量大小专用
     gm_list_t list;
 } ir_instruction;
 
 
+// 基本块
 typedef struct ir_baisc_block
 {
     gm_char_t *label;
@@ -68,14 +91,20 @@ typedef struct ir_baisc_block
 } ir_baisc_block;
 
 
+// 函数集
 typedef struct ir_function
 {
     gm_char_t *func_name;
+
     ir_baisc_block *entry_block;
     ir_baisc_block *exit_block;
     gm_size_t local_instr_counts;
     gm_size_t local_block_counts;
     gm_size_t local_var_counts;
+
+    scope *func_scope;
+    gm_hashtable_t *var_table;
+
     gm_list_t list;
 } ir_function;
 
@@ -108,6 +137,9 @@ typedef struct ir_context
 
     gm_size_t temp_var_counts;      // 临时变量起名器
     gm_size_t temp_label_counts;    // 临时标签起名器
+
+    gm_uint32_t current_instr_index;// 当前指令索引
+    gm_hashtable_t *var_table;
 
 } ir_context_t;
 

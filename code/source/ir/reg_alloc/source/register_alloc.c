@@ -213,8 +213,50 @@ GM_LOCAL gm_bool_t graph_node_is_confict(graph_node *n1, graph_node *n2)
     gm_bool_t overlaps = !(n1->end_pos < n2->start_pos ||
                            n2->end_pos < n1->start_pos);
 
-    return overlaps;
+    return overlaps && n1 != n2;
 }
+
+
+GM_LOCAL gm_bool_t func_alloc_build_graph(func_alloc *f)
+{
+    GM_PARAM_CHECK(GM_NULL == f, GM_FALSE);
+
+    gm_char_t *key = GM_NULL;
+    var_info *var = GM_NULL;
+    graph_node *node = GM_NULL;
+    graph_node *p = GM_NULL;
+    gm_hashtable_iterator_t *iter = GM_NULL;
+
+    iter = gm_hashtable_iterator_create(f->ir_func->var_table);
+    if(GM_NULL == iter)
+    {
+        GM_DEBUG(REG_TAG, "gm_hashtable_iterator_create fail\n");
+        return GM_NULL;
+    }
+
+    // 创建变量节点
+    for( ; gm_hashtable_iterator_next(iter, &key, &var);)
+    {
+        // 只有函数内的局部变量才参与图的构建，参数变量预着色
+        node = graph_node_create(var->var_name, var->var_size,
+            var->first_use, var->last_use);
+
+        graph_add_node(f->conflict_graph, node);
+
+        // 每新增一个节点，就要尝试添加冲突边
+        for(p = f->conflict_graph->node_list ; p; p = p->next_node)
+        {
+            // 判断活跃区间是否重叠，重叠就添加边
+            if(graph_node_is_confict(p, node))
+            {
+                graph_add_edge(f->conflict_graph, p, node);
+            }
+        }
+    }
+
+    return GM_TRUE;
+}
+
 
 
 // 构建阶段：根据变量间的活跃区间是否有重叠来添加边
@@ -606,39 +648,53 @@ GM_PUBLIC gm_bool_t register_alloc_apply_ir(register_alloc_t *r)
 }
 
 
+// 收集变量
+
+
 // 寄存器分配主流程
 GM_PUBLIC gm_bool_t register_alloc_start()
 {
     GM_PARAM_CHECK(GM_NULL == g_register_alloc, GM_FALSE);
 
     gm_bool_t status = GM_FALSE;
+    ir_function *ir_func = GM_NULL;
     func_alloc *f = GM_NULL;
-
+    gm_list_t *pos = GM_NULL;
     GM_DEBUG(REG_TAG, "start\n");
 
-    // f = func_alloc_create("main", VIRTUAL_REG_GEN_NUM, VIRTUAL_REG_ARG_NUM);
-    f = func_alloc_create("main", 4, VIRTUAL_REG_ARG_NUM);
-
-    // 1、构建冲突图
-    status = graph_build(f->conflict_graph);
-    if(GM_FALSE == status)
+    gm_list_for_each(pos, &g_register_alloc->ir->moudle->func->list)
     {
-        GM_DEBUG(REG_TAG, "graph_build fail\n");
-        return GM_FALSE;
+        ir_func = gm_list_entry(pos, ir_function, list);
+        if(GM_NULL == ir_func)
+        {
+            GM_DEBUG(REG_TAG, "ir_func gm_list_entry fail\n");
+            return GM_FALSE;
+        }
+        // f = func_alloc_create("main", VIRTUAL_REG_GEN_NUM, VIRTUAL_REG_ARG_NUM);
+        f = func_alloc_create(ir_func->func_name, 4, VIRTUAL_REG_ARG_NUM);
+        f->ir_func = ir_func;
+
+        // 1、构建冲突图
+        status = func_alloc_build_graph(f);
+        if(GM_FALSE == status)
+        {
+            GM_DEBUG(REG_TAG, "func_alloc_build_graph fail\n");
+            return GM_FALSE;
+        }
+
+        // 2、打印冲突图
+        graph_print(f->conflict_graph);
+
+        // 3、开始分配寄存器
+        status = graph_color_main(f);
+        if(GM_FALSE == status)
+        {
+            GM_DEBUG(REG_TAG, "graph_color_main fail\n");
+            return GM_FALSE;
+        }
+
+        func_alloc_add(g_register_alloc, f);
     }
-
-    // 2、打印冲突图
-    graph_print(f->conflict_graph);
-
-    // 3、开始分配寄存器
-    status = graph_color_main(f);
-    if(GM_FALSE == status)
-    {
-        GM_DEBUG(REG_TAG, "graph_color_main fail\n");
-        return GM_FALSE;
-    }
-
-    func_alloc_add(g_register_alloc, f);
 
     register_alloc_print(g_register_alloc);
 

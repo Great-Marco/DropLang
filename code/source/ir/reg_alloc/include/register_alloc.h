@@ -63,8 +63,6 @@ typedef enum
 
 
 
-
-
 /*********************** 图的着色算法 **********************/
 
 typedef struct graph_edge graph_edge;
@@ -128,6 +126,7 @@ typedef struct spill_node
 typedef struct func_alloc
 {
     gm_char_t *func_name;       // 函数名
+    ir_function *ir_func;
     graph *conflict_graph;      // 冲突图
     gm_stack_t *simplify_stack; // 简化栈
     gm_size_t num_gen_regs;     // 通用寄存器数量

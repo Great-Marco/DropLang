@@ -103,6 +103,93 @@ GM_LOCAL gm_char_t* create_new_label(ir_context_t *context)
 }
 
 
+var_info* create_var_info(gm_char_t *var_name, gm_size_t var_size,
+    gm_uint32_t first_use)
+{
+    GM_PARAM_CHECK(GM_NULL == var_name, GM_NULL);
+
+    var_info *var = GM_NULL;
+    var = (var_info*)ir_alloc(sizeof(var_info));
+    if(GM_NULL == var)
+    {
+        GM_DEBUG(IR_TAG, "var ir_alloc fail\n");
+        return GM_NULL;
+    }
+
+    GM_MEMSET((gm_void_t*)var, 0, sizeof(var_info));
+
+    var->var_name = var_name;
+    var->var_size = var_size;
+    var->first_use = first_use;
+    var->last_use = first_use;
+
+    return var;
+}
+
+
+gm_bool_t add_var_info(ir_context_t *context, var_info *info)
+{
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == info, GM_FALSE);
+
+    gm_hashtable_t *ht = GM_NULL;
+
+    if(context->current_function)
+    {
+        ht = context->current_function->var_table;
+    }
+    else
+    {
+        ht = context->var_table;
+    }
+
+    gm_hashtable_put(ht, info->var_name, info);
+
+    return GM_TRUE;
+}
+
+
+// 更新变量活跃区间
+gm_bool_t update_var_info_range(ir_context_t *context, gm_char_t *name)
+{
+    GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == name, GM_FALSE);
+
+    var_info *var = GM_NULL;
+    gm_hashtable_t *ht = GM_NULL;
+
+    if(context->current_function)
+    {
+        ht = context->current_function->var_table;
+    }
+    else
+    {
+        ht = context->var_table;
+    }
+
+    var = gm_hashtable_get(ht, name);
+    if(GM_NULL == var)
+    {
+        GM_DEBUG(IR_TAG, "var gm_hashtable_get fail\n");
+        return GM_FALSE;
+    }
+
+    if(context->current_instr_index > var->last_use)
+    {
+        var->last_use = context->current_instr_index;
+    }
+
+    return GM_TRUE;
+}
+
+
+gm_bool_t collect_func_var_info(ir_function *f)
+{
+
+}
+
+
+
 GM_LOCAL ir_instruction* create_ir_instruction(IR_INSTRUCTION_TYPE type,
     gm_char_t *dst, gm_char_t *src1, gm_char_t *src2, gm_char_t *op_msg)
 {
@@ -119,7 +206,7 @@ GM_LOCAL ir_instruction* create_ir_instruction(IR_INSTRUCTION_TYPE type,
     i->src1 = src1;
     i->src2 = src2;
     i->op_msg = op_msg;
-    i->var_size = 0;
+    // i->var_size = 0;
 
     gm_list_init(&i->list);
 
@@ -136,7 +223,15 @@ GM_LOCAL gm_bool_t add_ir_instruction(ir_context_t *context,
 
     gm_list_insert_tail(&head->list, &p->list);
 
+    if(IR_LABEL != p->type)
+    {
+        if(p->dst) update_var_info_range(context, p->dst);
+        if(p->src1) update_var_info_range(context, p->src1);
+        if(p->src2) update_var_info_range(context, p->src2);
+    }
+
     context->moudle->all_instr_counts++;
+    context->current_instr_index++;
     context->current_function->local_instr_counts++;
     context->current_block->local_instr_counts++;
 
@@ -300,11 +395,17 @@ gm_bool_t ir_visit_var_decl(ast_var_decl_node* node, gm_void_t *context)
     gm_bool_t status = GM_FALSE;
     ir_instruction *instr = GM_NULL;
     ir_context_t *ctx = (ir_context_t*)context;
+    var_info *var = GM_NULL;
+
+    var = create_var_info(node->var_name->name, 
+        node->var_type->type_size, ctx->current_instr_index);
+
+    add_var_info(ctx, var);
 
     // 生成栈空间分配指令
     instr = create_ir_instruction(IR_ALLOCA, GM_NULL,
         node->var_name->name, GM_NULL, IR_ALLOCA_MSG);
-    instr->var_size = node->var_type->type_size;
+    // instr->var_size = node->var_type->type_size;
 
     add_ir_instruction(ctx, ctx->current_block->instr ,instr);
 
@@ -350,6 +451,14 @@ gm_bool_t ir_visit_func_decl(ast_func_decl_node* node, gm_void_t *context)
         GM_DEBUG(IR_TAG, "create_ir_function fail\n");
         return GM_NULL;
     }
+    f->func_scope = node->func_scope;
+
+    f->var_table = gm_hashtable_create(32, 1024);
+    if(GM_NULL == f->var_table)
+    {
+        GM_DEBUG(IR_TAG, "f->var_table gm_hashtable_create fail\n");
+        return GM_NULL;
+    }
 
     // 创建入口块
     label = create_new_label(ctx);
@@ -364,11 +473,12 @@ gm_bool_t ir_visit_func_decl(ast_func_decl_node* node, gm_void_t *context)
 
     // 创建新的上下文
     ctx->current_block = entry_block;
+    ctx->current_function = f;
 
     // 生成函数标签指令
     instr = create_ir_instruction(IR_LABEL,
         GM_NULL, entry_block->label, GM_NULL, IR_LABEL_MSG);
-    instr->var_size = node->return_type->type_size;
+    // instr->var_size = node->return_type->type_size;
 
     add_ir_instruction(ctx, ctx->current_block->instr, instr);
 
@@ -398,10 +508,10 @@ gm_bool_t ir_visit_func_decl(ast_func_decl_node* node, gm_void_t *context)
     f->local_instr_counts = ctx->moudle->all_instr_counts - instr_counts;
     f->local_block_counts = ctx->moudle->all_block_counts - block_counts;
 
-    add_ir_function(ctx, ctx->current_function, f);
+    add_ir_function(ctx, ctx->moudle->func, f);
 
     ctx->current_block = GM_NULL;
-    ctx->current_function = GM_NULL;
+    ctx->current_function = ctx->moudle->func;
 
     return GM_TRUE;
 }
@@ -531,6 +641,11 @@ gm_bool_t ir_visit_binary_expr(ast_binary_expr_node* node, gm_void_t *context)
     else
     {
         temp_result = create_new_var(ctx);
+
+        var_info *temp_var = create_var_info(temp_result, 4, 
+         ctx->current_instr_index);
+        add_var_info(ctx, temp_var);
+
         instr = create_ir_instruction(IR_BINARY_OP, temp_result,
             left_result, right_result, op_str);
         ctx->current_result = temp_result;
@@ -720,6 +835,7 @@ GM_PUBLIC ir_context_t* ir_init(astnode *root, gm_char_t *name)
     g_ir_context->ir_pool = gm_region_create(REGION_SIZE);
 
     g_ir_context->moudle = create_ir_moudle();
+    g_ir_context->var_table = gm_hashtable_create(32, 1024);
 
     g_ir_context->current_function = g_ir_context->moudle->func;
 
@@ -755,6 +871,19 @@ GM_PUBLIC gm_bool_t ir_destroy(ir_context_t *context)
 {
     GM_PARAM_CHECK(GM_NULL == context, GM_FALSE);
 
+    ir_function *func = GM_NULL;
+    gm_list_t *pos = GM_NULL;
+
+    gm_list_for_each(pos, &context->moudle->func->list)
+    {
+        func = gm_list_entry(pos, ir_function, list);
+        if(func)
+        {
+            gm_hashtable_destroy(func->var_table);
+        }
+    }
+
+    gm_hashtable_destroy(context->var_table);
     gm_region_destroy(context->ir_pool);
 
     GM_FREE(context);

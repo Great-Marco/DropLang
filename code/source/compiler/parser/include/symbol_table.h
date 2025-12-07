@@ -11,11 +11,13 @@
 // 符号种类
 typedef enum
 {
-    SYMBOL_FUNC,                   // 函数
-    SYMBOL_TMP_VAR,                // 临时未确定的变量
-    SYMBOL_GLOBAL_VAR,             // 全局变量
-    SYMBOL_FUNC_ARG_VAR,           // 函数形参
-    SYMBOL_FUNC_LOCAL_VAR          // 函数局部变量
+    // 后期可扩展自定义类型，typedef，struct这种
+    SYMBOL_SCOPE,                   // 作用域
+    SYMBOL_FUNC,                    // 函数
+    SYMBOL_TMP_VAR,                 // 临时未确定的变量
+    SYMBOL_GLOBAL_VAR,              // 全局变量
+    SYMBOL_FUNC_ARG_VAR,            // 函数形参
+    SYMBOL_FUNC_LOCAL_VAR           // 函数局部变量
 
 } SYMBOL_TYPE_E;
 
