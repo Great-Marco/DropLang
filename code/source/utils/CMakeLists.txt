@@ -25,6 +25,7 @@ add_library(utils STATIC
     ${CODE_PATH}/source/utils/source/gm_stack.c
     ${CODE_PATH}/source/utils/source/gm_region.c
     ${CODE_PATH}/source/utils/source/gm_string.c
+    ${CODE_PATH}/source/utils/source/gm_hashtable.c
 )
 
 # target_link_libraries(DropLang PRIVATE
