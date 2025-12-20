@@ -14,7 +14,7 @@
 #include "asm_gen.h"
 #include "linker.h"
 
-#define GM_TEST     1
+#define GM_TEST     0
 
 
 #define debug(format, ...)  \
@@ -33,7 +33,7 @@ int test(void)
     ir_context_t *ir = GM_NULL;
     register_alloc_t *reg = GM_NULL;
     target_arch_config *target_arch = GM_NULL;
-    
+    asm_context_t *asm_context = GM_NULL;
 
     do
     {
@@ -73,7 +73,21 @@ int test(void)
             break;
         }
 
+        asm_context = asm_init(reg, target_arch, "output.s");
+        status = asm_generate();
+        if(GM_FALSE == status)
+        {
+            debug("asm_generate fail\n");
+            break;
+        }
+
+
     } while (0);
+    
+    if(asm_context)
+    {
+        asm_destroy(asm_context);
+    }
 
     if(reg)
     {
@@ -111,36 +125,32 @@ int main(int argc, char *argv[])
     printf("Welcome to DropLang!\n");
 #if GM_TEST
     test();
-#else 
-    // 1、预处理阶段
-    // preprocessor();
-
-    // 2、编译阶段
-
-
-    // 2.1、词法分析
-
-    gm_enum_t status = TOKEN_SUCCESS;
-    char file_name [] = "E:/work/DropLang/code/test/unit_test/test_lexer.c";
-    pFile = FileManager_Create(file_name , strlen(file_name), BUFF_SIZE);
-
-    while(TOKEN_SUCCESS == status)
+#else
+    
+    ppcs_context_t * ppcs = GM_NULL;
+    gm_bool_t status = GM_FALSE;
+    char input_name [] = "E:/work/DropLang/code/test/unit_test/test_lexer.c";
+    char output_name[] = "output.txt";
+    ppcs = ppcs_init(input_name, output_name, 1024);
+    if(GM_NULL == ppcs)
     {
-        status = lexer(pFile);
+        debug("ppcs_init fail\n");
+        return -1;
     }
 
-    FileManager_Destroy(pFile);
+    status = ppcs_start();
+    if(GM_FALSE == status)
+    {
+        debug("ppcs_start fail\n");
+        return -1;
+    }
 
-    
-    // 2.2、语法分析
-    parser();
+    if(ppcs)
+    {
+        ppcs_destroy(ppcs);
+    }
+
 #endif
-    // 2.3、语义分析
-    // semantic();
-
-    // 3、链接阶段
-    // linker();
-
 
     return 0;
 }
