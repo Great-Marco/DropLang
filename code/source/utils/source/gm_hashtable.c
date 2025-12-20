@@ -54,9 +54,10 @@ GM_PUBLIC gm_bool_t gm_hashtable_put(gm_hashtable_t *ht, gm_char_t *key, gm_void
 }
 
 // 从哈希表中获取对应的数据
-GM_PUBLIC gm_void_t* gm_hashtable_get(gm_hashtable_t *ht, gm_char_t *key)
+GM_PUBLIC gm_bool_t gm_hashtable_get(gm_hashtable_t *ht, gm_char_t *key, gm_void_t **value)
 {
-    GM_PARAM_CHECK(GM_NULL == ht, GM_NULL);
+    GM_PARAM_CHECK(GM_NULL == ht, GM_FALSE);
+    GM_PARAM_CHECK(GM_NULL == value, GM_FALSE);
 
     gm_uint32_t hash = string_hash(key) % ht->bucket_size;
     hash_entry_t *entry = ht->buckets[hash];
@@ -65,11 +66,12 @@ GM_PUBLIC gm_void_t* gm_hashtable_get(gm_hashtable_t *ht, gm_char_t *key)
     {
         if(0 == GM_STRCMP(p->key, key))
         {
-            return p->value;
+            *value = p->value;
+            return GM_TRUE;
         }
     }
 
-    return GM_NULL;
+    return GM_FALSE;
 }
 
 // 从哈希表中移除对应的数据
@@ -90,7 +92,7 @@ GM_PUBLIC gm_bool_t gm_hashtable_remove(gm_hashtable_t *ht, gm_char_t *key)
             }
             else
             {
-                ht->buckets[hash]->next = p->next;
+                ht->buckets[hash] = p->next;
             }
 
             ht->count--;

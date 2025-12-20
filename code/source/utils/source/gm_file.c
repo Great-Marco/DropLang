@@ -225,12 +225,12 @@ GM_PUBLIC gm_bool_t gm_file_buffer_write(gm_file_buffer_t *fb,
 
 // 字符串写入文件缓冲区
 GM_PUBLIC gm_bool_t gm_file_buffer_write_string(
-    gm_file_buffer_t *fb, GM_CONST gm_char_t *string)
+    gm_file_buffer_t *fb, GM_CONST gm_char_t *string, gm_size_t len)
 {
     GM_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
     GM_PARAM_CHECK(GM_NULL == string, GM_FALSE);
+    GM_PARAM_CHECK(0 == len, GM_TRUE);
 
-    gm_size_t len = 0;
     gm_size_t remain = 0;
     gm_bool_t status = GM_FALSE;
 
@@ -238,9 +238,6 @@ GM_PUBLIC gm_bool_t gm_file_buffer_write_string(
     {
         return GM_FALSE;
     }
-
-    // 计算字符串长度
-    len = GM_STRLEN(string);
 
     // 如果字符串长度太长，则直接格式化写入文件
     if(len > 1024)
@@ -277,16 +274,38 @@ GM_PUBLIC gm_bool_t gm_file_buffer_write_string(
         fb->position += len;
     }
 
-    return GM_FALSE;
+    return GM_TRUE;
 }
 
 
-// 从文件缓冲区读（未完善）
+// 从文件缓冲区读(未完善)
 GM_PUBLIC gm_bool_t gm_file_buffer_read(gm_file_buffer_t *fb)
 {
     GM_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
 
+    gm_size_t read_bytes = 0;
 
-    return GM_FALSE;
+    if(GM_FALSE == fb->is_open)
+    {
+        return GM_FALSE;
+    }
+
+    if(fb->is_eof)
+    {
+        return GM_TRUE;
+    }
+
+    // 先清空缓冲区
+    GM_MEMSET((gm_void_t*)fb->buffer, 0, sizeof(gm_char_t) * fb->capacity);
+
+    read_bytes = fread(fb->buffer,
+        sizeof(gm_char_t), fb->capacity, fb->file_handle);
+
+    // 读到末尾了
+    if(read_bytes < fb->capacity && feof(fb->file_handle))
+    {
+        fb->is_eof = GM_TRUE;
+    }
+
+    return GM_TRUE;
 }
-

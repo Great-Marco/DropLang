@@ -20,10 +20,11 @@ typedef struct file_buffer
     gm_size_t capacity;     // 缓冲区容量
     gm_size_t position;     // 当前写入位置
 
-    gm_char_t *file_name;    // 文件名
+    gm_char_t *file_name;   // 文件名
     FILE *file_handle;      // 操作的文件句柄
     gm_char_t *file_mode;   // 文件访问模式
     gm_bool_t is_open;      // 文件是否打开
+    gm_bool_t is_eof;       // 文件读到末尾
 
 } gm_file_buffer_t;
 
@@ -43,6 +44,6 @@ GM_PUBLIC gm_bool_t gm_file_buffer_write(gm_file_buffer_t *fb,
     GM_CONST gm_char_t *format, ...);
 
 GM_PUBLIC gm_bool_t gm_file_buffer_write_string(
-    gm_file_buffer_t *fb, GM_CONST gm_char_t *string);
+    gm_file_buffer_t *fb, GM_CONST gm_char_t *string, gm_size_t len);
 
 #endif /* __GM_FILE_H__ */
