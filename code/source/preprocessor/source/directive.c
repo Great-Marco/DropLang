@@ -36,6 +36,28 @@ GM_LOCAL dir_keyword_t g_dir_keyword[DIR_MAX] =
     {DIR_INCLUDE, "include", handle_directive_include},
 };
 
+GM_LOCAL gm_void_t* line_handler_alloc(line_handler_t *handler, gm_size_t size)
+{
+    GM_LOCAL_PARAM_CHECK(GM_NULL == handler, GM_NULL);
+
+    return gm_region_alloc(handler->pool, size);
+}
+
+GM_LOCAL gm_char_t* line_handler_strdup(line_handler_t *handler,
+    gm_char_t *src, gm_size_t len)
+{
+    GM_LOCAL_PARAM_CHECK(GM_NULL == handler, GM_NULL);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == src, GM_NULL);
+
+    gm_char_t *dst = GM_NULL;
+    dst = (gm_char_t*)line_handler_alloc(handler, sizeof(gm_char_t)*(len + 1));
+    GM_MEMCPY((gm_void_t*)dst, src, len);
+    dst[len] = 0;
+
+    return dst;
+}
+
+
 GM_LOCAL gm_bool_t skip_redundant_space(logic_line_t *line)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == line, GM_FALSE);
@@ -124,18 +146,18 @@ GM_PUBLIC gm_bool_t cond_compile_current_is_active(cond_compile_t *cc)
 }
 
 
-GM_LOCAL gm_bool_t cond_compile_push_node(gm_region_t *pool,
+GM_LOCAL gm_bool_t cond_compile_push_node(line_handler_t *handler,
     cond_compile_t *cc, COND_COMPILE_E type, gm_size_t line, 
     gm_bool_t is_active, gm_bool_t seen_true, gm_bool_t in_else_branch)
 {
-    GM_LOCAL_PARAM_CHECK(GM_NULL == pool, GM_FALSE);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == handler, GM_FALSE);
     GM_LOCAL_PARAM_CHECK(GM_NULL == cc, GM_FALSE);
 
     cond_compile_node_t *node = GM_NULL;
-    node = (cond_compile_node_t*)gm_region_alloc(pool, sizeof(cond_compile_node_t));
-    if(GM_NULL == node)
+    node = (cond_compile_node_t*)line_handler_alloc(handler, sizeof(cond_compile_node_t));
+    if(!node)
     {
-        GM_DEBUG(DIR_TAG, "node gm_region_alloc fail\n");
+        GM_DEBUG(DIR_TAG, "node line_handler_alloc fail\n");
         return GM_FALSE;
     }
 
@@ -330,31 +352,6 @@ GM_PUBLIC gm_bool_t line_handler_destroy(line_handler_t* handler)
 }
 
 
-
-
-GM_LOCAL gm_void_t* line_handler_alloc(line_handler_t *handler, gm_size_t size)
-{
-    GM_LOCAL_PARAM_CHECK(GM_NULL == handler, GM_NULL);
-
-    return gm_region_alloc(handler->pool, size);
-}
-
-GM_LOCAL gm_char_t* line_handler_strdup(line_handler_t *handler,
-    gm_char_t *src, gm_size_t len)
-{
-    GM_LOCAL_PARAM_CHECK(GM_NULL == handler, GM_NULL);
-    GM_LOCAL_PARAM_CHECK(GM_NULL == src, GM_NULL);
-
-    gm_char_t *dst = GM_NULL;
-    dst = (gm_char_t*)line_handler_alloc(handler, sizeof(gm_char_t)*(len + 1));
-    GM_MEMCPY((gm_void_t*)dst, src, len);
-    dst[len] = 0;
-
-    return dst;
-}
-
-
-
 GM_LOCAL gm_bool_t write_string_result(gm_file_buffer_t *fb,
     gm_char_t *buff, gm_int32_t len)
 {
@@ -374,9 +371,6 @@ GM_LOCAL gm_bool_t write_newlines(gm_file_buffer_t *fb, gm_size_t n)
 
     return GM_TRUE;
 }
-
-
-
 
 
 
@@ -726,7 +720,7 @@ GM_LOCAL gm_bool_t handle_directive_ifdef(line_handler_t *handler,
     // 当前块活跃且表达式为真，后面代码块才为真
     status = cond_compile_current_is_active(&handler->cc);
     gm_bool_t is_active = status && value;
-    status = cond_compile_push_node(handler->pool, &handler->cc,
+    status = cond_compile_push_node(handler, &handler->cc,
         COND_IFDEF, line->start, is_active, value, GM_FALSE);
     if(!status)
     {
@@ -762,7 +756,7 @@ GM_LOCAL gm_bool_t handle_directive_ifndef(line_handler_t *handler,
     // 当前块活跃且表达式为假，后面代码块才为真
     status = cond_compile_current_is_active(&handler->cc);
     gm_bool_t is_active = status && (!value);
-    status = cond_compile_push_node(handler->pool, &handler->cc,
+    status = cond_compile_push_node(handler, &handler->cc,
         COND_IFDEF, line->start, is_active, !value, GM_FALSE);
     if(GM_FALSE == status)
     {
@@ -806,7 +800,7 @@ GM_LOCAL gm_bool_t handle_directive_if(line_handler_t *handler,
     // 当前块活跃且表达式为真，后面代码块才为真
     status = cond_compile_current_is_active(&handler->cc);
     gm_bool_t is_active = status && value;
-    status = cond_compile_push_node(handler->pool, &handler->cc,
+    status = cond_compile_push_node(handler, &handler->cc,
         COND_IF, line->start, is_active, value, GM_FALSE);
     if(GM_FALSE == status)
     {

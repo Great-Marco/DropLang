@@ -6,7 +6,7 @@ GM_LOCAL target_arch_config *g_target_arch = GM_NULL;
 
 GM_LOCAL gm_bool_t set_x86_arch_config(target_arch_config *target)
 {
-    GM_PARAM_CHECK(GM_NULL == target, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_FALSE);
 
     target->arch = ARCH_X86;
     target->name = ARCH_X86_NAME;
@@ -34,6 +34,36 @@ GM_LOCAL gm_bool_t set_x86_arch_config(target_arch_config *target)
     target->num_registers = 8;
     target->num_alloc_registers = 6;    // 排除ebp, esp
 
+    // 寄存器映射
+    reg_mapper map[] = 
+    {
+        {VIRTUAL_REG_NULL, NULL},
+        {VIRTUAL_REG_FRAME, &target->registers[6]},
+        {VIRTUAL_REG_STACK, &target->registers[7]},
+        {VIRTUAL_REG_RETVAL, &target->registers[0]},
+        {VIRTUAL_REG_ARG0, NULL},
+        {VIRTUAL_REG_ARG1, NULL},
+        {VIRTUAL_REG_ARG2, NULL},
+        {VIRTUAL_REG_ARG3, NULL},
+        {VIRTUAL_REG_ARG4, NULL},
+        {VIRTUAL_REG_ARG5, NULL},
+        {VIRTUAL_REG_GEN0, &target->registers[3]},
+        {VIRTUAL_REG_GEN1, &target->registers[4]},
+        {VIRTUAL_REG_GEN2, &target->registers[5]},
+        {VIRTUAL_REG_GEN3, &target->registers[0]},
+        {VIRTUAL_REG_GEN4, &target->registers[1]},
+        {VIRTUAL_REG_GEN5, &target->registers[2]},
+        {VIRTUAL_REG_GEN6, NULL},
+        {VIRTUAL_REG_GEN7, NULL},
+        {VIRTUAL_REG_GEN8, NULL},
+        {VIRTUAL_REG_GEN9, NULL},
+    };
+    GM_MEMCPY((gm_void_t*)target->map, map, sizeof(map));
+
+    target->num_temp_registers = 2;
+    target->temp_reg_pool[0] = &target->registers[1];   // "ecx"
+    target->temp_reg_pool[1] = &target->registers[2];   // "edx"
+
     // x86调用约定
     target->argee.name = "cdecl";
     target->argee.params_registers[0] = NO_REGISTER; // 栈传递
@@ -44,9 +74,60 @@ GM_LOCAL gm_bool_t set_x86_arch_config(target_arch_config *target)
     return GM_TRUE;
 }
 
+GM_PUBLIC gm_bool_t get_temp_reg(target_arch_config *target)
+{
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_FALSE);
+    gm_size_t reg_id = 0;
+
+    // 遍历临时寄存器池，查找可用的临时寄存器
+    for(gm_size_t i = 0; i < target->num_temp_registers; i++)
+    {
+        reg_id = target->temp_reg_pool[i]->id;
+        if(target->reg_usage_map[reg_id])
+        {
+            
+        }
+    }
+
+
+}
+
+
+GM_PUBLIC gm_bool_t reg_usage_map_clear(target_arch_config *target)
+{
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_FALSE);
+
+    GM_MEMSET((gm_void_t*)target->reg_usage_map, 0, sizeof(gm_bool_t) * target->num_alloc_registers);
+
+    return GM_TRUE;
+}
+
+GM_PUBLIC register_desc* reg_virtual_to_physical(target_arch_config *target,
+    VIRTUAL_REGISTER_E id)
+{
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_NULL);
+
+    if(id <= VIRTUAL_REG_NULL && id >= VIRTUAL_REG_MAX)
+    {
+        return GM_NULL;
+    }
+
+    return target->map[id].physical_reg;
+}
+
+GM_PUBLIC gm_bool_t reg_usage_map_set(target_arch_config *target, gm_size_t id)
+{
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_FALSE);
+
+    target->reg_usage_map[id] = GM_TRUE;
+
+    return GM_TRUE;
+}
+
+
 GM_LOCAL gm_bool_t set_x86_64_arch_config(target_arch_config *target)
 {
-    GM_PARAM_CHECK(GM_NULL == target, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_FALSE);
 
     target->arch = ARCH_X86_64;
     target->name = ARCH_X86_64_NAME;
@@ -98,28 +179,28 @@ GM_LOCAL gm_bool_t set_x86_64_arch_config(target_arch_config *target)
 
 GM_LOCAL gm_bool_t set_arm32_arch_config(target_arch_config *target)
 {
-    GM_PARAM_CHECK(GM_NULL == target, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_FALSE);
 
     return GM_TRUE;
 }
 
 GM_LOCAL gm_bool_t set_arm64_arch_config(target_arch_config *target)
 {
-    GM_PARAM_CHECK(GM_NULL == target, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_FALSE);
 
     return GM_TRUE;
 }
 
 GM_LOCAL gm_bool_t set_riscv32_arch_config(target_arch_config *target)
 {
-    GM_PARAM_CHECK(GM_NULL == target, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_FALSE);
 
     return GM_TRUE;
 }
 
 GM_LOCAL gm_bool_t set_riscv64_arch_config(target_arch_config *target)
 {
-    GM_PARAM_CHECK(GM_NULL == target, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_FALSE);
 
     return GM_TRUE;
 }
@@ -170,7 +251,7 @@ GM_PUBLIC target_arch_config* target_arch_config_init(TARGET_ARCH_E arch)
 
 GM_PUBLIC gm_bool_t target_arch_config_destroy(target_arch_config *target)
 {
-    GM_PARAM_CHECK(GM_NULL == target, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == target, GM_FALSE);
 
     GM_FREE(target);
     target = GM_NULL;

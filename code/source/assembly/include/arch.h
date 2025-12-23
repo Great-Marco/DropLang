@@ -4,6 +4,7 @@
 #define __ARCH_H__
 
 #include "DropLang.h"
+#include "register_alloc.h"
 
 #define NO_REGISTER             -1
 #define MAX_REGISTERS           16
@@ -42,6 +43,13 @@ typedef struct register_desc
     gm_bool_t is_return;            // 是否可用于返回值
 } register_desc;
 
+// 寄存器映射单元
+typedef struct reg_mapper
+{
+    VIRTUAL_REGISTER_E virtual_id;
+    register_desc *physical_reg;
+} reg_mapper;
+
 
 // 函数调用约定配置
 typedef struct calling_agreement
@@ -69,15 +77,26 @@ typedef struct target_arch_config
     calling_agreement argee;        // 调用约定
 
     register_desc registers[MAX_REGISTERS];     // 寄存器集合
+    gm_bool_t reg_usage_map[MAX_REGISTERS];     // 寄存器使用情况位图
+    register_desc *temp_reg_pool[6];         // 临时寄存器池
+    reg_mapper map[VIRTUAL_REG_MAX];    // 寄存器映射集合
     gm_size_t num_registers;        // 寄存器总数量
     gm_size_t num_alloc_registers;  // 可分配寄存器数量
+    gm_size_t num_temp_registers;   // 临时寄存器数量
 
 } target_arch_config;
+
 
 
 GM_PUBLIC target_arch_config* target_arch_config_init(TARGET_ARCH_E arch);
 GM_PUBLIC gm_bool_t target_arch_config_destroy(target_arch_config *target);
 GM_PUBLIC gm_size_t get_target_arch_pointer_size(gm_void_t);
+
+GM_PUBLIC gm_bool_t reg_usage_map_set(target_arch_config *target, gm_size_t id);
+GM_PUBLIC gm_bool_t reg_usage_map_clear(target_arch_config *target);
+GM_PUBLIC register_desc* reg_virtual_to_physical(target_arch_config *target,
+    VIRTUAL_REGISTER_E id);
+
 
 
 #endif /* __ARCH_H__ */

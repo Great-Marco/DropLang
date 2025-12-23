@@ -26,6 +26,7 @@ include_directories(
 add_library(ir STATIC
     ${CODE_PATH}/source/ir/ir_gen/source/ir_gen.c
     ${CODE_PATH}/source/ir/ir_opt/source/ir_opt.c
+    ${CODE_PATH}/source/ir/reg_alloc/source/graph_color.c
     ${CODE_PATH}/source/ir/reg_alloc/source/register_alloc.c
 )
 

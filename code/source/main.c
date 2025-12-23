@@ -68,8 +68,8 @@ int test(void)
             break;
         }
 
-        semantic = semantic_init(parser->tree->root, parser->table);
-        is_success = semantic_analysis();
+        semantic = semantic_create(parser->tree->root, parser->table);
+        is_success = semantic_analysis(semantic);
         if(!is_success)
         {
             debug("semantic_analysis fail\n");
@@ -86,7 +86,7 @@ int test(void)
         }
 
         reg = register_alloc_init(ir);
-        is_success = register_alloc_start();
+        is_success = register_alloc_start(reg);
         if(!is_success)
         {
             debug("register_alloc fail\n");

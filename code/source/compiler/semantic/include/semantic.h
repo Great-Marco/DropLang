@@ -22,8 +22,8 @@ typedef struct semantic_context
 
 
 
-GM_PUBLIC semantic_context_t* semantic_init(astnode *root, symbol_table_t *table);
-GM_PUBLIC gm_bool_t semantic_analysis(gm_void_t);
+GM_PUBLIC semantic_context_t* semantic_create(astnode *root, symbol_table_t *table);
+GM_PUBLIC gm_bool_t semantic_analysis(semantic_context_t *context);
 GM_PUBLIC gm_bool_t semantic_destroy(semantic_context_t *context);
 
 
