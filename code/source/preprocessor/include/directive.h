@@ -3,8 +3,10 @@
 #define __DIRECTIVE_H__
 
 #include "DropLang.h"
+#include "gm_file.h"
 #include "gm_region.h"
-
+#include "macro.h"
+#include "logic_line.h"
 
 #define DIR_TAG         "directive"
 
@@ -29,13 +31,6 @@ typedef enum
 } DIR_TYPE_E;
 
 
-typedef struct dir_keyword
-{
-    DIR_TYPE_E type;
-    gm_char_t *keyword;
-} dir_keyword_t;
-
-
 
 // 条件编译指令类型
 typedef enum
@@ -49,40 +44,46 @@ typedef enum
 } COND_COMPILE_E;
 
 
-typedef struct cond_compile_node
+
+typedef struct cond_compile_node_t
 {
     COND_COMPILE_E type;
     gm_size_t line;
     gm_bool_t is_active;
     gm_bool_t seen_true;
     gm_bool_t in_else_branch;
-    struct cond_compile_node *prev;
-} cond_compile_node;
+    struct cond_compile_node_t *prev;
+} cond_compile_node_t;
 
 
 typedef struct cond_compile
 {
-    cond_compile_node *top;       // 可考虑采用通用栈，注意内存消耗
-    gm_region_t *pool;
+    cond_compile_node_t *top;
     gm_size_t depth;
 } cond_compile_t;
 
 
-GM_PUBLIC cond_compile_t* cond_compile_create(gm_size_t size);
-GM_PUBLIC gm_bool_t cond_compile_destroy(cond_compile_t *cc);
-GM_PUBLIC gm_bool_t cond_compile_is_acitve(cond_compile_t *cc);
+typedef struct line_handler
+{
+    gm_region_t *pool;
+    macro_t macro_table;
+    cond_compile_t cc;
+} line_handler_t;
+
+typedef (*handle_func_t)(line_handler_t* handler, logic_line_t* line);
+
+typedef struct dir_keyword
+{
+    DIR_TYPE_E type;
+    gm_char_t* keyword;
+    handle_func_t func;
+} dir_keyword_t;
 
 
-GM_PUBLIC DIR_TYPE_E check_directive_keyword(gm_char_t *str, gm_size_t len);
+GM_PUBLIC line_handler_t* line_handler_create(gm_size_t pool_size);
+GM_PUBLIC gm_bool_t line_handler_destroy(line_handler_t* handler);
+GM_PUBLIC gm_bool_t line_handler_run(line_handler_t *handler,
+    logic_line_t *line, gm_file_buffer_t *fb_write);
 
-GM_PUBLIC cond_compile_node* cond_compile_get_top(cond_compile_t *cc);
-GM_PUBLIC gm_bool_t cond_compile_stack_isempty(cond_compile_t *cc);
-GM_PUBLIC gm_bool_t cond_compile_stack_is_active(cond_compile_t *cc);
-
-GM_PUBLIC gm_bool_t cond_compile_current_is_active(cond_compile_t *cc);
-GM_PUBLIC gm_bool_t cond_compile_pop_node(cond_compile_t *cc);
-GM_PUBLIC gm_bool_t cond_compile_push_node(cond_compile_t *cc,
-    COND_COMPILE_E type, gm_size_t line, gm_bool_t is_active,
-    gm_bool_t seen_true, gm_bool_t in_else_branch);
 
 #endif /* __DIRECTIVE_H__ */

@@ -23,20 +23,33 @@
 #define GM_PUBLIC
 
 #define GM_NULL                         0
-#define GM_PARAM_TAG                    "Error"
 #define GM_FALSE                        0
 #define GM_TRUE                         1
 #define GM_INFINITE                     0xFFFFFFFF
 
+#define DEBUG
+#define GM_PARAM_TAG                    "Error"
 
 #define GM_DEBUG(TAG, FMT, ...) \
     printf("%s [%s:%d] "FMT, TAG, __FUNCTION__, __LINE__, ##__VA_ARGS__)
 
 
-#define GM_PARAM_CHECK(param, ret) \
+#define GM_PUBLIC_PARAM_CHECK(param, ret) \
     do{ \
         if(param) {GM_DEBUG(GM_PARAM_TAG, "param is invaild\n"); return ret;} \
     }while(0)
+
+#ifdef DEBUG
+    #define GM_LOCAL_PARAM_CHECK(param, ret) \
+        do{ \
+            if(param) {GM_DEBUG(GM_PARAM_TAG, "param is invaild\n"); return ret;} \
+        }while(0)
+#else
+    #define GM_LOCAL_PARAM_CHECK(param, ret) ((void*)0)
+#endif
+
+#define GM_PARAM_CHECK(param, ret) ((void*)0)
+
 
 #define GM_FREE                         free
 #define GM_STRLEN                       strlen

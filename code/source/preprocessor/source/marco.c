@@ -7,8 +7,8 @@
 
 GM_PUBLIC gm_bool_t check_macro_is_redefine(macro_t *macro, gm_char_t *key)
 {
-    GM_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == key, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == key, GM_FALSE);
 
     gm_char_t *value = GM_NULL;
     gm_bool_t status = GM_FALSE;
@@ -23,21 +23,21 @@ GM_PUBLIC gm_bool_t check_macro_is_redefine(macro_t *macro, gm_char_t *key)
 }
 
 
-GM_PUBLIC gm_bool_t get_macro_value(macro_t *macro, gm_char_t *key, macro_node **value)
+GM_PUBLIC gm_bool_t get_macro_value(macro_t *macro, gm_char_t *key, macro_node_t **value)
 {
-    GM_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == key, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == value, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == key, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == value, GM_FALSE);
 
     return gm_hashtable_get(macro->ht, key, value);
 }
 
 
-GM_PUBLIC gm_bool_t add_macro(macro_t *macro, gm_char_t *key, macro_node *value)
+GM_PUBLIC gm_bool_t add_macro(macro_t *macro, gm_char_t *key, macro_node_t *value)
 {
-    GM_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == key, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == value, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == key, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == value, GM_FALSE);
 
     gm_bool_t status = GM_FALSE;
     status = gm_hashtable_put(macro->ht, key, value);
@@ -55,8 +55,8 @@ GM_PUBLIC gm_bool_t add_macro(macro_t *macro, gm_char_t *key, macro_node *value)
 
 GM_PUBLIC gm_bool_t remove_macro(macro_t *macro, gm_char_t *key)
 {
-    GM_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == key, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == key, GM_FALSE);
 
     gm_bool_t status = GM_FALSE;
     status = gm_hashtable_remove(macro->ht, key);
@@ -71,6 +71,19 @@ GM_PUBLIC gm_bool_t remove_macro(macro_t *macro, gm_char_t *key)
     return GM_TRUE;
 }
 
+GM_PUBLIC gm_bool_t macro_table_init(macro_t *macro)
+{
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
+
+    macro->ht = gm_hashtable_create(32, 1024);
+    if(GM_NULL == macro->ht)
+    {
+        GM_DEBUG(MACRO_TAG, "macro->ht gm_hashtable_create fail\n");
+        return GM_FALSE;
+    }
+
+    return GM_TRUE;
+}
 
 
 GM_PUBLIC macro_t* macro_table_create(gm_void_t)
@@ -97,13 +110,14 @@ GM_PUBLIC macro_t* macro_table_create(gm_void_t)
 }
 
 
-GM_PUBLIC gm_bool_t macro_table_destroy(macro_t *macro)
+GM_PUBLIC gm_bool_t macro_table_deinit(macro_t *macro)
 {
-    GM_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == macro, GM_FALSE);
 
-    gm_hashtable_destroy(macro->ht);
-    GM_FREE(macro);
-    macro = GM_NULL;
+    if(macro->ht)
+    {
+        gm_hashtable_destroy(macro->ht);
+    }
 
     return GM_TRUE;
 }

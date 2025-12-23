@@ -2,7 +2,6 @@
 #include "preprocessor.h"
 #include "gm_error.h"
 #include "gm_string.h"
-#include "gm_pool.h"
 #include "gm_stack.h"
 #include "lexer.h"
 #include "parser.h"
@@ -131,14 +130,14 @@ int main(int argc, char *argv[])
     gm_bool_t status = GM_FALSE;
     char input_name [] = "E:/work/DropLang/code/test/unit_test/test_lexer.c";
     char output_name[] = "output.txt";
-    ppcs = ppcs_init(input_name, output_name, 1024);
+    ppcs = ppcs_create(input_name, output_name, 1024);
     if(GM_NULL == ppcs)
     {
-        debug("ppcs_init fail\n");
+        debug("ppcs_create fail\n");
         return -1;
     }
 
-    status = ppcs_start();
+    status = ppcs_start(ppcs);
     if(GM_FALSE == status)
     {
         debug("ppcs_start fail\n");
