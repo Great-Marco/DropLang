@@ -1,7 +1,7 @@
 #ifndef __GM_FILE_H__
 #define __GM_FILE_H__
 
-#include "utils.h"
+#include "gm_utils.h"
 
 #define FILE_BUFF_SIZE              1024
 

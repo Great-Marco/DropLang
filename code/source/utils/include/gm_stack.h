@@ -1,7 +1,7 @@
 #ifndef __GM_STACK_H__
 #define __GM_STACK_H__
 
-#include "utils.h"
+#include "gm_utils.h"
 #include "gm_region.h"
 
 

@@ -1,7 +1,7 @@
 #ifndef __GM_STRING_H__
 #define __GM_STRING_H__
 
-#include "utils.h"
+#include "gm_utils.h"
 #include "gm_region.h"
 
 // 存储类型标志
@@ -120,5 +120,3 @@ GM_PUBLIC gm_uint8_t* gm_string_table_find
 gm_int32_t gm_debug_string(void);
 
 #endif /* __GM_STRING_H__ */
-
-

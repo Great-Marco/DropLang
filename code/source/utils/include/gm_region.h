@@ -1,7 +1,7 @@
 #ifndef __GM_REGION_H__
 #define __GM_REGION_H__
 
-#include "utils.h"
+#include "gm_utils.h"
 
 #define REGION_SIZE         4096
 #define ALIGN_8_SIZE(size)  ((size | 7) & ~7)
