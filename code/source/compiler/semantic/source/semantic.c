@@ -50,7 +50,7 @@ gm_bool_t semantic_visit_container(ast_container_node* node, gm_void_t *context)
 
     gm_list_t *pos = GM_NULL;
     astnode *entry = GM_NULL;
-    gm_bool_t status = GM_FALSE;
+    gm_bool_t status = GM_TRUE;
 
     switch (node->type)
     {

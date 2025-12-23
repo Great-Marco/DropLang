@@ -315,16 +315,12 @@ GM_LOCAL gm_enum_t handle_Identify(gm_char_t *buff, gm_size_t *offset,
 
     *offset = i - start;
 
-    gm_char_t identify[100] = {0};
-
-    GM_MEMCPY(identify, buff+start, *offset);
-
-    GM_DEBUG(LEXER_TAG, "offset = %d, identify = %s\n", *offset, identify);
-
     Token* token = lexer_alloc_token();
     gm_char_t *text = gm_string_table_strdup(g_token_stream.string_pool, buff+start, *offset);
     // GM_MEMCPY(text, buff+start, *offset);
     // text[*offset] = '\0';
+
+    GM_DEBUG(LEXER_TAG, "offset = %d, identify = %s\n", *offset, text);
 
     token->type = TOKEN_IDENTIFY;
     token->text = text;
@@ -336,7 +332,7 @@ GM_LOCAL gm_enum_t handle_Identify(gm_char_t *buff, gm_size_t *offset,
     // 检查是否是关键字
     if(buff[start] != '_')
     {
-        gm_int32_t keyword_index =  check_KeyWord(identify);
+        gm_int32_t keyword_index =  check_KeyWord(text);
         if(keyword_index >= TOKEN_KEYWORD_START)
         {
             token->type = keyword_index;
@@ -774,7 +770,7 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
             // 状态转换
             tmp = pManager->buff_handle->buff[pManager->buff_handle->pos];
             // 识别数字前缀
-            if(is_num_prefix(tmp))
+            if(check_is_num_prefix(tmp))
             {
                 status = handle_Number(pManager->buff_handle->buff, &token_offset, 
                     pManager->buff_handle->pos, pManager->buff_handle->used);
@@ -789,7 +785,7 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
                 break;
             }
 
-            else if(is_identify_prefix(tmp))
+            else if(check_is_identify_prefix(tmp))
             {
                 status = handle_Identify(pManager->buff_handle->buff, &token_offset, 
                     pManager->buff_handle->pos, pManager->buff_handle->used);
@@ -1034,9 +1030,8 @@ GM_PUBLIC gm_bool_t lexer(FileManager *pManager)
     return status;
 }
 
-GM_PUBLIC gm_bool_t lexer_init(gm_void_t)
+GM_PUBLIC gm_bool_t lexer_init(gm_char_t *file_name)
 {
-    char file_name [] = "E:/work/DropLang/code/test/unit_test/test_lexer.c";
     g_File = FileManager_Create(file_name , strlen(file_name), 50);
 
     token_stream_init(&g_token_stream);
@@ -1055,67 +1050,5 @@ GM_PUBLIC gm_bool_t lexer_destroy(gm_void_t)
 {
     FileManager_Release(g_File);
     token_stream_free(&g_token_stream);
-}
-
-
-GM_PUBLIC gm_bool_t lexer_run(gm_void_t)
-{
-    lexer_init();
-
-    Token *token = GM_NULL;
-
-    // for( ; 1;)
-    // {
-    //     token = get_next_token();
-    //     if(GM_NULL == token)
-    //     {
-    //         // GM_DEBUG(LEXER_TAG, "token get_next_token fail\n");
-    //         break;
-    //     }
-    //     GM_DEBUG(LEXER_TAG, "token is %s\n", token->text);
-    // }
-
-    // token = get_next_token();
-
-    // for(int i = 0; i < 5; i++)
-    // {
-    //     Token *token1 = get_next_token();
-    //     if(GM_NULL == token1)
-    //     {
-    //         // GM_DEBUG(LEXER_TAG, "token get_next_token fail\n");
-    //         break;
-    //     }
-    //     GM_DEBUG(LEXER_TAG, "token is %s\n", token1->text);
-    // }
-
-    // reset_cur_token(token);
-    // for( ; 1;)
-    // {
-    //     token = get_next_token();
-    //     if(GM_NULL == token)
-    //     {
-    //         // GM_DEBUG(LEXER_TAG, "token get_next_token fail\n");
-    //         break;
-    //     }
-    //     GM_DEBUG(LEXER_TAG, "token is %s\n", token->text);
-    // }
-
-    expect_token(TOKEN_INT);
-    expect_token(TOKEN_IDENTIFY);
-    for( ; 1;)
-    {
-        token = get_next_token();
-        if(GM_NULL == token)
-        {
-            // GM_DEBUG(LEXER_TAG, "token get_next_token fail\n");
-            break;
-        }
-        GM_DEBUG(LEXER_TAG, "token is %s\n", token->text);
-    }
-
-    token_stream_print();
-    GM_DEBUG(LEXER_TAG, "token count = %d\n", g_token_stream.token_count);
-
-    lexer_destroy();
 }
 

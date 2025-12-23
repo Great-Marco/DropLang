@@ -157,6 +157,7 @@ gm_bool_t update_var_info_range(ir_context_t *context, gm_char_t *name)
 
     var_info *var = GM_NULL;
     gm_hashtable_t *ht = GM_NULL;
+    gm_bool_t status = GM_FALSE;
 
     if(context->current_function)
     {
@@ -167,8 +168,8 @@ gm_bool_t update_var_info_range(ir_context_t *context, gm_char_t *name)
         ht = context->var_table;
     }
 
-    var = gm_hashtable_get(ht, name);
-    if(GM_NULL == var)
+    status = gm_hashtable_get(ht, name, &var);
+    if(GM_FALSE == status)
     {
         GM_DEBUG(IR_TAG, "var gm_hashtable_get fail\n");
         return GM_FALSE;
@@ -348,7 +349,7 @@ gm_bool_t ir_visit_container(ast_container_node* node, gm_void_t *context)
 
     gm_list_t *pos = GM_NULL;
     astnode *entry = GM_NULL;
-    gm_bool_t status = GM_FALSE;
+    gm_bool_t status = GM_TRUE;
 
     // 遍历子节点
     gm_list_for_each(pos, &node->children)

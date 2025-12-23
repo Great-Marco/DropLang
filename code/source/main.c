@@ -13,7 +13,7 @@
 #include "asm_gen.h"
 #include "linker.h"
 
-#define GM_TEST     0
+#define GM_TEST     1
 
 
 #define debug(format, ...)  \
@@ -26,7 +26,8 @@ FileManager *pFile = GM_NULL;
 
 int test(void)
 {
-    gm_bool_t status = GM_FALSE;
+    gm_bool_t is_success = GM_FALSE;
+    ppcs_context_t *ppcs = GM_NULL;
     Parser *parser = GM_NULL;
     semantic_context_t *semantic = GM_NULL;
     ir_context_t *ir = GM_NULL;
@@ -34,22 +35,42 @@ int test(void)
     target_arch_config *target_arch = GM_NULL;
     asm_context_t *asm_context = GM_NULL;
 
+    char input_name [] = "E:/work/DropLang/code/test/unit_test/test_lexer.c";
+    char output_name[] = "output.i";
+
     do
     {
+        ppcs = ppcs_create(input_name, output_name, 1024);
+        if(!ppcs)
+        {
+            debug("ppcs_create fail\n");
+            break;
+        }
+
+        is_success = ppcs_start(ppcs);
+        if(!is_success)
+        {
+            debug("ppcs_start fail\n");
+            ppcs_destroy(ppcs);
+            break;
+        }
+
+        if(ppcs) ppcs_destroy(ppcs);
+
         target_arch = target_arch_config_init(ARCH_X86);
 
-        lexer_init();
+        lexer_init(output_name);
         parser = parser_init();
-        status = parser_analysis();
-        if(GM_FALSE == status)
+        is_success = parser_analysis();
+        if(!is_success)
         {
             debug("parser_analysis fail\n");
             break;
         }
 
         semantic = semantic_init(parser->tree->root, parser->table);
-        status = semantic_analysis();
-        if(GM_FALSE == status)
+        is_success = semantic_analysis();
+        if(!is_success)
         {
             debug("semantic_analysis fail\n");
             break;
@@ -57,62 +78,45 @@ int test(void)
 
         // ir.txt 在输出结果目录
         ir = ir_init(parser->tree->root, "ir.txt");
-        status = ir_generate();
-        if(GM_FALSE == status)
+        is_success = ir_generate();
+        if(!is_success)
         {
             debug("ir_code_gen fail\n");
             break;
         }
 
         reg = register_alloc_init(ir);
-        status = register_alloc_start();
-        if(GM_FALSE == status)
+        is_success = register_alloc_start();
+        if(!is_success)
         {
             debug("register_alloc fail\n");
             break;
         }
 
-        asm_context = asm_init(reg, target_arch, "output.s");
-        status = asm_generate();
-        if(GM_FALSE == status)
-        {
-            debug("asm_generate fail\n");
-            break;
-        }
+        // asm_context = asm_init(reg, target_arch, "output.s");
+        // is_success = asm_generate();
+        // if(!is_success)
+        // {
+        //     debug("asm_generate fail\n");
+        //     break;
+        // }
 
 
     } while (0);
     
-    if(asm_context)
-    {
-        asm_destroy(asm_context);
-    }
+    // if(asm_context) asm_destroy(asm_context);
 
-    if(reg)
-    {
-        register_alloc_destroy(reg);
-    }
+    if(reg) register_alloc_destroy(reg);
 
-    if(ir)
-    {
-        ir_destroy(ir);
-    }
+    if(ir) ir_destroy(ir);
 
-    if(semantic)
-    {
-        semantic_destroy(semantic);
-    }
-    if(parser)
-    {
-        parser_destroy(parser);
-    }
+    if(semantic) semantic_destroy(semantic);
+
+    if(parser) parser_destroy(parser);
 
     lexer_destroy();
 
-    if(target_arch)
-    {
-        target_arch_config_destroy(target_arch);
-    }
+    if(target_arch) target_arch_config_destroy(target_arch);
 
     return 0;
 }
@@ -125,29 +129,7 @@ int main(int argc, char *argv[])
 #if GM_TEST
     test();
 #else
-    
-    ppcs_context_t * ppcs = GM_NULL;
-    gm_bool_t status = GM_FALSE;
-    char input_name [] = "E:/work/DropLang/code/test/unit_test/test_lexer.c";
-    char output_name[] = "output.txt";
-    ppcs = ppcs_create(input_name, output_name, 1024);
-    if(GM_NULL == ppcs)
-    {
-        debug("ppcs_create fail\n");
-        return -1;
-    }
 
-    status = ppcs_start(ppcs);
-    if(GM_FALSE == status)
-    {
-        debug("ppcs_start fail\n");
-        return -1;
-    }
-
-    if(ppcs)
-    {
-        ppcs_destroy(ppcs);
-    }
 
 #endif
 

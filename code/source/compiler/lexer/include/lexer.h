@@ -139,18 +139,8 @@ FileManager* FileManager_Create(const gm_char_t *file_name,
 gm_bool_t FileManager_Release(FileManager *pManager);
 
 
-GM_INLINE gm_bool_t is_num_prefix(gm_char_t ch)
-{
-    return ch >= '0' && ch <= '9';
-}
 
-GM_INLINE gm_bool_t is_identify_prefix(gm_char_t ch)
-{
-    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch == '_');
-}
-
-
-GM_PUBLIC gm_bool_t lexer_init(gm_void_t);
+GM_PUBLIC gm_bool_t lexer_init(gm_char_t *file_name);
 GM_PUBLIC gm_bool_t lexer_destroy(gm_void_t);
 GM_PUBLIC gm_bool_t lexer(FileManager *pManager);
 
