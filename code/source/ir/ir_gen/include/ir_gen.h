@@ -7,6 +7,9 @@
 
 #define IR_TAG      "ir"
 
+#define IR_HASH_BUCKET_SIZE     32
+#define IR_HASH_POOL_SIZE       1024
+
 #define IR_MOUDLE_FUNC_NAME "ir_moudle_func_start"
 
 #define IR_ASSIGN_MSG       "="
@@ -145,10 +148,8 @@ typedef struct ir_context
 
 
 GM_PUBLIC ir_context_t* ir_init(astnode *root, gm_char_t *name);
-GM_PUBLIC gm_bool_t ir_generate(gm_void_t);
+GM_PUBLIC gm_bool_t ir_generate(ir_context_t *context);
 GM_PUBLIC gm_bool_t ir_destroy(ir_context_t *context);
-GM_PUBLIC gm_bool_t ir_output(ir_context_t *context);
-
 
 
 #endif /* __IR_GEN_H__ */

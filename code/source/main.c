@@ -78,7 +78,7 @@ int test(void)
 
         // ir.txt 在输出结果目录
         ir = ir_init(parser->tree->root, "ir.txt");
-        is_success = ir_generate();
+        is_success = ir_generate(ir);
         if(!is_success)
         {
             debug("ir_code_gen fail\n");
