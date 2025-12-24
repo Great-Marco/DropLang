@@ -4,7 +4,7 @@
 // 打印类型
 GM_PUBLIC gm_bool_t print_type_node(ast_type_node* type)
 {
-    GM_PARAM_CHECK(GM_NULL == type, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type, GM_FALSE);
 
     return GM_TRUE;
 }
@@ -13,8 +13,8 @@ GM_PUBLIC gm_bool_t print_type_node(ast_type_node* type)
 // 检查类型是否相同
 GM_PUBLIC gm_bool_t is_strictly_same_type(ast_type_node* type1, ast_type_node* type2)
 {
-    GM_PARAM_CHECK(GM_NULL == type1, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == type2, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type1, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type2, GM_FALSE);
 
     // 直接比较类型名字的字符串
     if(type1->type_name && type2->type_name)
@@ -28,9 +28,9 @@ GM_PUBLIC gm_bool_t is_strictly_same_type(ast_type_node* type1, ast_type_node* t
 // 检查是否为空类型
 GM_PUBLIC gm_bool_t is_void_type(ast_type_node* type)
 {
-    GM_PARAM_CHECK(GM_NULL == type, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type, GM_FALSE);
 
-    return ((type->kind == TYPE_BASIC) && 
+    return ((type->kind == TYPE_BASIC) &&
         (type->data.basic_type == BASIC_VOID));
 }
 
@@ -38,25 +38,25 @@ GM_PUBLIC gm_bool_t is_void_type(ast_type_node* type)
 // 检查是否为整数类型
 GM_PUBLIC gm_bool_t is_int_type(ast_type_node* type)
 {
-    GM_PARAM_CHECK(GM_NULL == type, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type, GM_FALSE);
 
-    return ((type->kind == TYPE_BASIC) && 
+    return ((type->kind == TYPE_BASIC) &&
         (type->data.basic_type == BASIC_INT));
 }
 
 // 检查是否为浮点
 GM_PUBLIC gm_bool_t is_double_type(ast_type_node* type)
 {
-    GM_PARAM_CHECK(GM_NULL == type, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type, GM_FALSE);
 
-    return ((type->kind == TYPE_BASIC) && 
+    return ((type->kind == TYPE_BASIC) &&
         (type->data.basic_type == BASIC_DOUBLE));
 }
 
 // 检查是否为基础类型
 GM_PUBLIC gm_bool_t is_basic_type(ast_type_node* type)
 {
-    GM_PARAM_CHECK(GM_NULL == type, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type, GM_FALSE);
 
     return type->kind == TYPE_BASIC;
 }
@@ -64,7 +64,7 @@ GM_PUBLIC gm_bool_t is_basic_type(ast_type_node* type)
 // 检查是否为指针类型
 GM_PUBLIC gm_bool_t is_pointer_type(ast_type_node* type)
 {
-    GM_PARAM_CHECK(GM_NULL == type, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type, GM_FALSE);
 
     return type->kind == TYPE_POINTER;
 }
@@ -72,7 +72,7 @@ GM_PUBLIC gm_bool_t is_pointer_type(ast_type_node* type)
 // 检查是否为数组类型
 GM_PUBLIC gm_bool_t is_array_type(ast_type_node* type)
 {
-    GM_PARAM_CHECK(GM_NULL == type, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type, GM_FALSE);
 
     return type->kind == TYPE_ARRAY;
 }
@@ -80,8 +80,8 @@ GM_PUBLIC gm_bool_t is_array_type(ast_type_node* type)
 // 基本类型之间的隐式转换规则
 GM_PUBLIC gm_bool_t can_convert_basic_types(ast_type_node* from, ast_type_node* to)
 {
-    GM_PARAM_CHECK(GM_NULL == from, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == to, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == from, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == to, GM_FALSE);
 
     BASIC_TYPE_E from_type = from->data.basic_type;
     BASIC_TYPE_E to_type = to->data.basic_type;
@@ -96,7 +96,8 @@ GM_PUBLIC gm_bool_t can_convert_basic_types(ast_type_node* from, ast_type_node* 
     };
 
     // 检查转换表
-    if (from_type < BASIC_DOUBLE && to_type < BASIC_DOUBLE) {
+    if (from_type < BASIC_DOUBLE && to_type < BASIC_DOUBLE)
+    {
         return conversion_table[from_type - BASIC_INT][to_type - BASIC_INT];
     }
     
@@ -108,8 +109,8 @@ GM_PUBLIC gm_bool_t can_convert_basic_types(ast_type_node* from, ast_type_node* 
 GM_PUBLIC gm_bool_t can_convert_pointers(
     ast_type_node* from_ptr, ast_type_node* to_ptr)
 {
-    GM_PARAM_CHECK(GM_NULL == from_ptr, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == to_ptr, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == from_ptr, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == to_ptr, GM_FALSE);
 
     ast_type_node* from_base = from_ptr->data.pointer.base_type;
     ast_type_node* to_base = to_ptr->data.pointer.base_type;
@@ -155,8 +156,8 @@ GM_PUBLIC gm_bool_t can_convert_pointers(
 // 检查是否可以进行隐式转换
 GM_PUBLIC gm_bool_t can_convert_implicitly(ast_type_node* from, ast_type_node* to)
 {
-    GM_PARAM_CHECK(GM_NULL == from, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == to, GM_FALSE);;
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == from, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == to, GM_FALSE);;
 
     // 1、相同类型总是可以转换
     if(is_strictly_same_type(from, to))
@@ -201,8 +202,8 @@ GM_PUBLIC gm_bool_t can_convert_implicitly(ast_type_node* from, ast_type_node* t
 GM_PUBLIC gm_bool_t is_type_compatible(ast_type_node* expected,
     ast_type_node* actual, gm_bool_t allow_implicit_conversion)
 {
-    GM_PARAM_CHECK(GM_NULL == expected, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == actual, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == expected, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == actual, GM_FALSE);
 
     // 1、如果两个类型相同，直接返回
     if(is_strictly_same_type(expected, actual))
@@ -247,7 +248,7 @@ GM_PUBLIC ast_type_node* promote_arithmetic_types(ast_type_node* left, ast_type_
 // 获取表达式类型
 GM_PUBLIC ast_type_node* get_ast_expr_type(astnode *node)
 {
-    GM_PARAM_CHECK(GM_NULL == node, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == node, GM_NULL);
 
     switch (node->type)
     {
@@ -277,7 +278,7 @@ GM_PUBLIC ast_type_node* get_ast_expr_type(astnode *node)
 // 推导一元表达式类型
 GM_PUBLIC ast_type_node* infer_unary_expr_node(ast_unary_expr_node* expr)
 {
-    GM_PARAM_CHECK(GM_NULL == expr, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == expr, GM_NULL);
     ast_type_node *n = GM_NULL;
     switch(expr->op)
     {
@@ -295,14 +296,10 @@ GM_PUBLIC ast_type_node* infer_unary_expr_node(ast_unary_expr_node* expr)
 // 推导二元表达式类型
 GM_PUBLIC ast_type_node* infer_binary_expr_node(ast_binary_expr_node* expr)
 {
-    GM_PARAM_CHECK(GM_NULL == expr, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == expr, GM_NULL);
 
-    ast_type_node *n = GM_NULL;
-    ast_type_node *left_type = GM_NULL;
-    ast_type_node *right_type = GM_NULL;
-
-    left_type = get_ast_expr_type(expr->left);
-    right_type = get_ast_expr_type(expr->right);
+    ast_type_node *left_type = get_ast_expr_type(expr->left);
+    ast_type_node *right_type = get_ast_expr_type(expr->right);
 
     // 如果存在非常量表达式，则类型推导延迟到语义分析阶段
     if(GM_NULL == left_type || GM_NULL == right_type)
@@ -310,6 +307,7 @@ GM_PUBLIC ast_type_node* infer_binary_expr_node(ast_binary_expr_node* expr)
         return GM_NULL;
     }
 
+    ast_type_node *n = GM_NULL;
     switch (expr->op)
     {
         case OP_ADD:
@@ -339,7 +337,7 @@ GM_PUBLIC ast_type_node* infer_binary_expr_node(ast_binary_expr_node* expr)
 
 GM_PUBLIC gm_size_t get_var_type_size(ast_type_node *type)
 {
-    GM_PARAM_CHECK(GM_NULL == type, 0);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type, 0);
 
     gm_size_t size = 0;
     switch (type->kind)

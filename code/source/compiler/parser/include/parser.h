@@ -25,15 +25,16 @@ typedef enum
 
 typedef struct parser
 {
+    gm_char_t *file_name;
     ast_t *tree;            // 抽象语法树
     symbol_table_t *table;  // 符号表
     gm_size_t size;
     gm_size_t stmt_num;
-} Parser;
+} parser_t;
 
 
-GM_PUBLIC Parser* parser_init(gm_void_t);
-GM_PUBLIC gm_bool_t parser_analysis(gm_void_t);
-GM_PUBLIC gm_bool_t parser_destroy(Parser *parser);
+GM_PUBLIC parser_t* parser_create(gm_char_t *file_name);
+GM_PUBLIC gm_bool_t parser_analysis(parser_t *parser);
+GM_PUBLIC gm_bool_t parser_destroy(parser_t *parser);
 
 #endif /* __PARSER_H__ */

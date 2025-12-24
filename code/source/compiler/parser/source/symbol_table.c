@@ -13,7 +13,7 @@ GM_LOCAL gm_void_t* symbol_table_alloc(gm_size_t size)
 
 GM_PUBLIC symbol_entry* scope_alloc_symbol_entry(scope* scope)
 {
-    GM_PARAM_CHECK(GM_NULL == scope, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == scope, GM_NULL);
 
     symbol_entry *entry = GM_NULL;
     entry = (symbol_entry*)symbol_table_alloc(sizeof(symbol_entry));
@@ -55,7 +55,7 @@ GM_PUBLIC scope* create_global_scope(gm_char_t *scope_name)
 // 创建局部作用域
 GM_PUBLIC scope* create_local_scope(scope *parent, gm_char_t *scope_name)
 {
-    GM_PARAM_CHECK(GM_NULL == parent, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == parent, GM_NULL);
     scope *s = GM_NULL;
 
     s = (scope*)symbol_table_alloc(sizeof(scope));
@@ -78,7 +78,7 @@ GM_PUBLIC scope* create_local_scope(scope *parent, gm_char_t *scope_name)
 // 进入新的作用域
 GM_PUBLIC scope* enter_new_scope(scope *parent, gm_char_t *name)
 {
-    GM_PARAM_CHECK(GM_NULL == parent, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == parent, GM_NULL);
 
     scope *new_scope = GM_NULL;
     new_scope = create_local_scope(parent, name);
@@ -97,7 +97,7 @@ GM_PUBLIC scope* enter_new_scope(scope *parent, gm_char_t *name)
 // 退出当前作用域
 GM_PUBLIC gm_bool_t exit_current_scope(scope *s)
 {
-    GM_PARAM_CHECK(GM_NULL == s, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == s, GM_FALSE);
 
     s->is_valid = GM_FALSE;
 
@@ -110,8 +110,8 @@ GM_PUBLIC gm_bool_t exit_current_scope(scope *s)
 GM_PUBLIC symbol_entry* scope_create_symbol_entry(scope* scope,
     gm_char_t *name, SYMBOL_TYPE_E type, gm_void_t *data, gm_size_t size)
 {
-    GM_PARAM_CHECK(GM_NULL == scope, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == data, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == scope, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == data, GM_NULL);
 
     symbol_entry *entry = GM_NULL;
     entry = scope_alloc_symbol_entry(scope);
@@ -133,7 +133,7 @@ GM_PUBLIC symbol_entry* scope_create_symbol_entry(scope* scope,
 
 GM_PUBLIC gm_bool_t scope_set_var_type(symbol_entry *entry, SYMBOL_TYPE_E type)
 {
-    GM_PARAM_CHECK(GM_NULL == entry, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == entry, GM_FALSE);
 
     if(SYMBOL_TMP_VAR != entry->symbol_type)
     {
@@ -149,8 +149,8 @@ GM_PUBLIC gm_bool_t scope_set_var_type(symbol_entry *entry, SYMBOL_TYPE_E type)
 // 在作用域查找符号
 GM_PUBLIC symbol_entry* scope_find_symbol(scope *s, gm_char_t *name)
 {
-    GM_PARAM_CHECK(GM_NULL == s, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == name, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == s, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == name, GM_NULL);
 
     gm_list_t *pos = GM_NULL;
     symbol_entry *entry = GM_NULL;
@@ -186,8 +186,8 @@ GM_PUBLIC symbol_entry* scope_find_symbol(scope *s, gm_char_t *name)
 // 在当前作用域查找符号
 GM_PUBLIC symbol_entry* current_scope_find_symbol(scope* s, gm_char_t *name)
 {
-    GM_PARAM_CHECK(GM_NULL == s, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == name, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == s, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == name, GM_NULL);
 
     gm_list_t *pos = GM_NULL;
     symbol_entry *entry = GM_NULL;
@@ -211,10 +211,10 @@ GM_PUBLIC symbol_entry* current_scope_find_symbol(scope* s, gm_char_t *name)
 }
 
 // 检查在当前作用域是否重定义
-GM_PUBLIC gm_bool_t check_redefinition(scope *s, gm_char_t *name)
+GM_PUBLIC gm_bool_t check_is_redefinition(scope *s, gm_char_t *name)
 {
-    GM_PARAM_CHECK(GM_NULL == s, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == name, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == s, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == name, GM_FALSE);
 
     symbol_entry *entry = GM_NULL;
     entry = current_scope_find_symbol(s, name);
@@ -229,8 +229,8 @@ GM_PUBLIC gm_bool_t check_redefinition(scope *s, gm_char_t *name)
 // 在当前作用域添加符号
 GM_PUBLIC gm_bool_t scope_add_symbol_entry(scope *s, symbol_entry *entry)
 {
-    GM_PARAM_CHECK(GM_NULL == s, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == entry, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == s, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == entry, GM_FALSE);
 
     s->count++;
     gm_list_insert_tail(&(s->symbol->list), &(entry->list));
@@ -240,7 +240,7 @@ GM_PUBLIC gm_bool_t scope_add_symbol_entry(scope *s, symbol_entry *entry)
 
 GM_PUBLIC gm_size_t scope_get_symbol_size(symbol_entry *entry)
 {
-    GM_PARAM_CHECK(GM_NULL == entry, 0);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == entry, 0);
 
     if(SYMBOL_FUNC == entry->symbol_type)
     {
@@ -256,9 +256,9 @@ GM_PUBLIC gm_size_t scope_get_symbol_size(symbol_entry *entry)
 GM_PUBLIC gm_bool_t symbol_table_collect_symbol(symbol_table_t *t,
     gm_char_t *name, SYMBOL_TYPE_E type, gm_void_t *data, gm_size_t size)
 {
-    GM_PARAM_CHECK(GM_NULL == t, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == name, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == data, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == t, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == name, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == data, GM_FALSE);
 
 
     symbol_entry *entry = GM_NULL;
@@ -293,7 +293,7 @@ GM_PUBLIC gm_bool_t symbol_table_collect_symbol(symbol_table_t *t,
 // 初始化符号表
 GM_PUBLIC symbol_table_t* symbol_table_init(gm_char_t *name, gm_size_t size)
 {
-    GM_PARAM_CHECK(GM_NULL == name, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == name, GM_NULL);
 
     if(g_symbol_table)
     {
@@ -324,7 +324,7 @@ GM_PUBLIC symbol_table_t* symbol_table_init(gm_char_t *name, gm_size_t size)
 // 销毁符号表
 GM_PUBLIC gm_bool_t symbol_table_destroy(symbol_table_t *t)
 {
-    GM_PARAM_CHECK(GM_NULL == t, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == t, GM_FALSE);
 
     gm_region_destroy(t->pool);
     t->current = GM_NULL;

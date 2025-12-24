@@ -1,3 +1,4 @@
+// 开心超人
 #define A  '\n'     
 #define B   10
 #if 1

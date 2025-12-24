@@ -2,42 +2,47 @@
 
 #include "parser.h"
 
-GM_LOCAL ast_t* g_ast = GM_NULL;
+
 GM_LOCAL type_pool_t* g_type_pool = GM_NULL;
 
 
 // ast 节点分配专属内存池
-GM_LOCAL gm_void_t* ast_node_alloc(gm_size_t size)
+GM_LOCAL gm_void_t* ast_node_alloc(ast_t *ast, gm_size_t size)
 {
-    return gm_region_alloc(g_ast->astnode_pool, size);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+
+    return gm_region_alloc(ast->astnode_pool, size);
 }
 
 // ast 字符串分配专属内存池
-GM_LOCAL gm_uint8_t* ast_string_alloc(gm_char_t *string, gm_int32_t length)
+GM_LOCAL gm_uint8_t* ast_string_alloc(ast_t *ast, gm_char_t *string, gm_int32_t length)
 {
-    return gm_string_table_strdup(g_ast->string_pool, string, length);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+
+    return gm_string_table_strdup(ast->string_pool, string, length);
 }
 
 
-GM_LOCAL type_pool_t* type_pool_create(gm_void_t)
+GM_LOCAL type_pool_t* type_pool_create(ast_t *ast)
 {
-    type_pool_t *pool = GM_NULL;
-    pool = (type_pool_t*)GM_MALLOC(sizeof(type_pool_t));
-    if(GM_NULL == pool)
+    GM_LOCAL_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+
+    type_pool_t *pool = (type_pool_t*)GM_MALLOC(sizeof(type_pool_t));
+    if(!pool)
     {
         GM_DEBUG(AST_TAG, "pool GM_MALLOC fail\n");
         return GM_NULL;
     }
 
-    pool->basic_int = create_basic_type_node(BASIC_INT, "int");
-    pool->basic_char = create_basic_type_node(BASIC_CHAR, "char");
-    pool->basic_void = create_basic_type_node(BASIC_VOID, "void");
-    pool->basic_double = create_basic_type_node(BASIC_DOUBLE, "double");
+    pool->basic_int = create_basic_type_node(ast, BASIC_INT, "int");
+    pool->basic_char = create_basic_type_node(ast, BASIC_CHAR, "char");
+    pool->basic_void = create_basic_type_node(ast, BASIC_VOID, "void");
+    pool->basic_double = create_basic_type_node(ast, BASIC_DOUBLE, "double");
 
-    pool->int_p = create_pointer_type_node(pool->basic_int);
-    pool->char_p = create_pointer_type_node(pool->basic_char);
-    pool->void_p = create_pointer_type_node(pool->basic_void);
-    pool->double_p = create_pointer_type_node(pool->basic_double);
+    pool->int_p = create_pointer_type_node(ast, pool->basic_int);
+    pool->char_p = create_pointer_type_node(ast, pool->basic_char);
+    pool->void_p = create_pointer_type_node(ast, pool->basic_void);
+    pool->double_p = create_pointer_type_node(ast, pool->basic_double);
     pool->string = pool->char_p;
 
     g_type_pool = pool;
@@ -47,11 +52,10 @@ GM_LOCAL type_pool_t* type_pool_create(gm_void_t)
 
 GM_LOCAL gm_bool_t type_pool_destroy(type_pool_t *pool)
 {
-    GM_PARAM_CHECK(GM_NULL == pool, GM_FALSE);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == pool, GM_FALSE);
 
     GM_MEMSET((gm_void_t*)pool, 0, sizeof(type_pool_t));
     GM_FREE(pool);
-    pool = GM_NULL;
 
     return GM_TRUE;
 }
@@ -88,11 +92,12 @@ GM_PUBLIC ast_type_node* create_basic_type_node_from_pool(BASIC_TYPE_E basic_typ
 
 
 // 创建基本的astnode
-GM_PUBLIC astnode* create_astnode(ASTNODE_TYPE_E type)
+GM_PUBLIC astnode* create_astnode(ast_t *ast, ASTNODE_TYPE_E type)
 {
-    astnode *n = GM_NULL;
-    n = (astnode*)ast_node_alloc(sizeof(astnode));
-    if(GM_NULL == n)
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+
+    astnode *n = (astnode*)ast_node_alloc(ast, sizeof(astnode));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc fail\n");
         return GM_NULL;
@@ -105,13 +110,14 @@ GM_PUBLIC astnode* create_astnode(ASTNODE_TYPE_E type)
 }
 
 // 创建带数据包装的astnode
-GM_PUBLIC astnode* create_wrap_astnode(ASTNODE_TYPE_E type, gm_void_t *data)
+GM_PUBLIC astnode* create_wrap_astnode(ast_t *ast,
+    ASTNODE_TYPE_E type, gm_void_t *data)
 {
-    GM_PARAM_CHECK(GM_NULL == data, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == data, GM_NULL);
 
-    astnode *n = GM_NULL;
-    n = create_astnode(type);
-    if(GM_NULL == n)
+    astnode *n = create_astnode(ast, type);
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n create_astnode fail\n");
         return GM_NULL;
@@ -123,19 +129,20 @@ GM_PUBLIC astnode* create_wrap_astnode(ASTNODE_TYPE_E type, gm_void_t *data)
 }
 
 
-GM_PUBLIC astnode* create_container_node(ASTNODE_TYPE_E ast_type,
-    CONTAINER_TYPE_E c_type)
+GM_PUBLIC astnode* create_container_node(ast_t *ast,
+    ASTNODE_TYPE_E ast_type, CONTAINER_TYPE_E c_type)
 {
-    astnode *n = GM_NULL;
-    n = create_astnode(ast_type);
-    if(GM_NULL == n)
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+
+    astnode *n = create_astnode(ast, ast_type);
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n create_astnode fail\n");
         return n;
     }
 
     ast_container_node *container = GM_NULL;
-    container = (ast_container_node*)ast_node_alloc(sizeof(ast_container_node));
+    container = (ast_container_node*)ast_node_alloc(ast, sizeof(ast_container_node));
     if(GM_NULL == container)
     {
         GM_DEBUG(AST_TAG, "container ast_node_alloc fail\n");
@@ -155,8 +162,8 @@ GM_PUBLIC astnode* create_container_node(ASTNODE_TYPE_E ast_type,
 
 GM_PUBLIC gm_bool_t container_add_child(astnode* container, astnode* child)
 {
-    GM_PARAM_CHECK(GM_NULL == child, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == container, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == child, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == container, GM_FALSE);
 
     if(!((ASTNODE_PROGRAM == container->type) ||
         (ASTNODE_PARAM_LIST == container->type) ||
@@ -175,7 +182,7 @@ GM_PUBLIC gm_bool_t container_add_child(astnode* container, astnode* child)
 
 GM_PUBLIC gm_int32_t container_get_child_count(astnode* container)
 {
-    GM_PARAM_CHECK(GM_NULL == container, -1);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == container, -1);
 
     if(!(ASTNODE_PROGRAM == container->type) ||
         (ASTNODE_PARAM_LIST == container->type) ||
@@ -188,29 +195,36 @@ GM_PUBLIC gm_int32_t container_get_child_count(astnode* container)
 }
 
 
-GM_PUBLIC astnode* create_program_node(gm_void_t)
+GM_PUBLIC astnode* create_program_node(ast_t *ast)
 {
-    return create_container_node(ASTNODE_PROGRAM, CONTAINER_PROGRAM);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+
+    return create_container_node(ast, ASTNODE_PROGRAM, CONTAINER_PROGRAM);
 }
 
-GM_PUBLIC astnode* create_param_list_node(gm_void_t)
+GM_PUBLIC astnode* create_param_list_node(ast_t *ast)
 {
-    return create_container_node(ASTNODE_PARAM_LIST, CONTAINER_PARAM_LIST);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+
+    return create_container_node(ast, ASTNODE_PARAM_LIST, CONTAINER_PARAM_LIST);
 }
 
-GM_PUBLIC astnode* create_block_stmt_node(gm_void_t)
+GM_PUBLIC astnode* create_block_stmt_node(ast_t *ast)
 {
-    return create_container_node(ASTNODE_BLOCK_STMT, CONTAINER_BLOCK_STMT);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+
+    return create_container_node(ast, ASTNODE_BLOCK_STMT, CONTAINER_BLOCK_STMT);
 }
 
-GM_PUBLIC ast_type_node* create_basic_type_node(BASIC_TYPE_E basic_type,
-    gm_char_t *type_name)
+GM_PUBLIC ast_type_node* create_basic_type_node(ast_t *ast,
+    BASIC_TYPE_E basic_type, gm_char_t *type_name)
 {
-    GM_PARAM_CHECK(GM_NULL == type_name, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == type_name, GM_NULL);
 
     ast_type_node* n = GM_NULL;
-    n = (ast_type_node*)ast_node_alloc(sizeof(ast_type_node));
-    if(GM_NULL == n)
+    n = (ast_type_node*)ast_node_alloc(ast, sizeof(ast_type_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc fail\n");
         return n;
@@ -240,23 +254,22 @@ GM_PUBLIC ast_type_node* create_basic_type_node(BASIC_TYPE_E basic_type,
     return n;
 }
 
-GM_PUBLIC ast_type_node* create_pointer_type_node(ast_type_node* base_type)
+GM_PUBLIC ast_type_node* create_pointer_type_node(ast_t *ast,
+    ast_type_node* base_type)
 {
-    GM_PARAM_CHECK(GM_NULL == base_type, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == base_type, GM_NULL);
 
-    ast_type_node *n = GM_NULL;
-    gm_char_t *type_name = GM_NULL;
-    gm_size_t type_name_len = 0;
-    n = (ast_type_node*)ast_node_alloc(sizeof(ast_type_node));
-    if(GM_NULL == n)
+    ast_type_node *n = (ast_type_node*)ast_node_alloc(ast, sizeof(ast_type_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc fail\n");
         return n;
     }
 
-    type_name_len = strlen(base_type->type_name) + 1 + 1;
-    type_name = (gm_char_t*)GM_MALLOC(sizeof(gm_char_t) * type_name_len);
-    if(GM_NULL == type_name)
+    gm_size_t type_name_len = strlen(base_type->type_name) + 1 + 1;
+    gm_char_t *type_name = (gm_char_t*)GM_MALLOC(sizeof(gm_char_t) * type_name_len);
+    if(!type_name)
     {
         GM_DEBUG(AST_TAG, "type_name GM_MALLOC fail\n");
         n->type_name = base_type->type_name;
@@ -264,36 +277,36 @@ GM_PUBLIC ast_type_node* create_pointer_type_node(ast_type_node* base_type)
     else
     {
         GM_SPRINTF(type_name, "%s*", base_type->type_name);
-        n->type_name = ast_string_alloc(type_name, type_name_len);
+        n->type_name = ast_string_alloc(ast, type_name, type_name_len);
         GM_FREE(type_name);
     }
 
     n->type = ASTNODE_TYPE;
     n->kind = TYPE_POINTER;
     n->data.pointer.base_type = base_type;
-    n->type_size = get_pointer_size(32);    // 需要根据系统架构决定
+
+    // 需要根据系统架构决定
+    n->type_size = get_pointer_size(32);
 
     return n;
 }
 
-GM_PUBLIC ast_type_node* create_array_type_node(ast_type_node* elem_type,
-    gm_int32_t size)
+GM_PUBLIC ast_type_node* create_array_type_node(ast_t *ast,
+    ast_type_node* elem_type, gm_int32_t size)
 {
-    GM_PARAM_CHECK(GM_NULL == elem_type, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == elem_type, GM_NULL);
 
-    ast_type_node* n = GM_NULL;
-    gm_char_t *type_name = GM_NULL;
-    gm_size_t type_name_len = 0;
-    n = (ast_type_node*)ast_node_alloc(sizeof(ast_type_node));
-    if(GM_NULL == n)
+    ast_type_node *n = (ast_type_node*)ast_node_alloc(ast, sizeof(ast_type_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc fail\n");
         return n;
     }
 
-    type_name_len = strlen(elem_type->type_name) + 1 + 1;
-    type_name = (gm_char_t*)GM_MALLOC(sizeof(gm_char_t) * type_name_len);
-    if(GM_NULL == type_name)
+    gm_size_t type_name_len = strlen(elem_type->type_name) + 1 + 1;
+    gm_char_t *type_name = (gm_char_t*)GM_MALLOC(sizeof(gm_char_t) * type_name_len);
+    if(!type_name)
     {
         GM_DEBUG(AST_TAG, "type_name GM_MALLOC fail\n");
         n->type_name = elem_type->type_name;
@@ -301,7 +314,7 @@ GM_PUBLIC ast_type_node* create_array_type_node(ast_type_node* elem_type,
     else
     {
         GM_SPRINTF(type_name, "%s[]", elem_type->type_name);
-        n->type_name = ast_string_alloc(type_name, type_name_len);
+        n->type_name = ast_string_alloc(ast, type_name, type_name_len);
         GM_FREE(type_name);
     }
 
@@ -314,12 +327,15 @@ GM_PUBLIC ast_type_node* create_array_type_node(ast_type_node* elem_type,
     return n;
 }
 
-GM_PUBLIC GM_PUBLIC ast_identifier_node* create_ast_identifier_node(gm_char_t* name)
+GM_PUBLIC ast_identifier_node* create_ast_identifier_node(ast_t *ast,
+    gm_char_t* name)
 {
-    GM_PARAM_CHECK(GM_NULL == name, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == name, GM_NULL);
+
     ast_identifier_node* n = GM_NULL;
-    n = (ast_identifier_node*)ast_node_alloc(sizeof(ast_identifier_node));
-    if(GM_NULL == n)
+    n = (ast_identifier_node*)ast_node_alloc(ast, sizeof(ast_identifier_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc fail\n");
         return n;
@@ -332,15 +348,16 @@ GM_PUBLIC GM_PUBLIC ast_identifier_node* create_ast_identifier_node(gm_char_t* n
 }
 
 
-GM_PUBLIC ast_var_decl_node* create_ast_var_decl_node(ast_type_node* var_type,
-    ast_identifier_node* var_name, astnode* init_value)
+GM_PUBLIC ast_var_decl_node* create_ast_var_decl_node(ast_t *ast,
+    ast_type_node* var_type, ast_identifier_node* var_name, astnode* init_value)
 {
-    GM_PARAM_CHECK(GM_NULL == var_type, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == var_name, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == var_type, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == var_name, GM_NULL);
 
     ast_var_decl_node* n = GM_NULL;
-    n = (ast_var_decl_node*)ast_node_alloc(sizeof(ast_var_decl_node));
-    if(GM_NULL == n)
+    n = (ast_var_decl_node*)ast_node_alloc(ast, sizeof(ast_var_decl_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -354,18 +371,19 @@ GM_PUBLIC ast_var_decl_node* create_ast_var_decl_node(ast_type_node* var_type,
     return n;
 }
 
-GM_PUBLIC ast_func_decl_node* create_ast_func_decl_node(
+GM_PUBLIC ast_func_decl_node* create_ast_func_decl_node(ast_t *ast,
     ast_type_node* return_type, ast_identifier_node* func_name,
     astnode* params, astnode* body, scope *func_scope)
 {
-    GM_PARAM_CHECK(GM_NULL == return_type, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == func_name, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == params, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == func_scope, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == return_type, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == func_name, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == params, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == func_scope, GM_NULL);
 
     ast_func_decl_node* n = GM_NULL;
-    n = (ast_func_decl_node*)ast_node_alloc(sizeof(ast_func_decl_node));
-    if(GM_NULL == n)
+    n = (ast_func_decl_node*)ast_node_alloc(ast, sizeof(ast_func_decl_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -382,11 +400,14 @@ GM_PUBLIC ast_func_decl_node* create_ast_func_decl_node(
 }
 
 
-GM_PUBLIC ast_return_stmt_node* create_ast_return_stmt_node(astnode *expr)
+GM_PUBLIC ast_return_stmt_node* create_ast_return_stmt_node(ast_t *ast,
+    astnode *expr)
 {
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+
     ast_return_stmt_node* n = GM_NULL;
-    n = (ast_return_stmt_node*)ast_node_alloc(sizeof(ast_return_stmt_node));
-    if(GM_NULL == n)
+    n = (ast_return_stmt_node*)ast_node_alloc(ast, sizeof(ast_return_stmt_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -399,14 +420,15 @@ GM_PUBLIC ast_return_stmt_node* create_ast_return_stmt_node(astnode *expr)
 }
 
 
-GM_PUBLIC ast_unary_expr_node* create_ast_unary_expr_node(OPERATOR_TYPE_E op,
-    astnode* operand)
+GM_PUBLIC ast_unary_expr_node* create_ast_unary_expr_node(ast_t *ast,
+    OPERATOR_TYPE_E op, astnode* operand)
 {
-    GM_PARAM_CHECK(GM_NULL == operand, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == operand, GM_NULL);
 
     ast_unary_expr_node* n = GM_NULL;
-    n = (ast_unary_expr_node*)ast_node_alloc(sizeof(ast_unary_expr_node));
-    if(GM_NULL == n)
+    n = (ast_unary_expr_node*)ast_node_alloc(ast, sizeof(ast_unary_expr_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -420,15 +442,16 @@ GM_PUBLIC ast_unary_expr_node* create_ast_unary_expr_node(OPERATOR_TYPE_E op,
     return n;
 }
 
-GM_PUBLIC ast_binary_expr_node* create_ast_binary_expr_node(OPERATOR_TYPE_E op,
-    astnode* left, astnode* right)
+GM_PUBLIC ast_binary_expr_node* create_ast_binary_expr_node(ast_t *ast,
+    OPERATOR_TYPE_E op, astnode* left, astnode* right)
 {
-    GM_PARAM_CHECK(GM_NULL == left, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == right, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == left, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == right, GM_NULL);
 
     ast_binary_expr_node* n = GM_NULL;
-    n = (ast_binary_expr_node*)ast_node_alloc(sizeof(ast_binary_expr_node));
-    if(GM_NULL == n)
+    n = (ast_binary_expr_node*)ast_node_alloc(ast, sizeof(ast_binary_expr_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -444,13 +467,15 @@ GM_PUBLIC ast_binary_expr_node* create_ast_binary_expr_node(OPERATOR_TYPE_E op,
 }
 
 
-GM_PUBLIC ast_var_ref_node* create_ast_var_ref_node(ast_identifier_node* var)
+GM_PUBLIC ast_var_ref_node* create_ast_var_ref_node(ast_t *ast,
+    ast_identifier_node* var)
 {
-    GM_PARAM_CHECK(GM_NULL == var, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == var, GM_NULL);
 
     ast_var_ref_node* n = GM_NULL;
-    n = (ast_var_ref_node*)ast_node_alloc(sizeof(ast_var_ref_node));
-    if(GM_NULL == n)
+    n = (ast_var_ref_node*)ast_node_alloc(ast, sizeof(ast_var_ref_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -463,15 +488,16 @@ GM_PUBLIC ast_var_ref_node* create_ast_var_ref_node(ast_identifier_node* var)
     return n;
 }
 
-GM_PUBLIC ast_func_call_node* create_ast_func_call_node(astnode* func,
-    ast_container_node* args)
+GM_PUBLIC ast_func_call_node* create_ast_func_call_node(ast_t *ast,
+    astnode* func, ast_container_node* args)
 {
-    GM_PARAM_CHECK(GM_NULL == func, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == args, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == func, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == args, GM_NULL);
 
     ast_func_call_node* n = GM_NULL;
-    n = (ast_func_call_node*)ast_node_alloc(sizeof(ast_func_call_node));
-    if(GM_NULL == n)
+    n = (ast_func_call_node*)ast_node_alloc(ast, sizeof(ast_func_call_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -487,14 +513,15 @@ GM_PUBLIC ast_func_call_node* create_ast_func_call_node(astnode* func,
 
 
 GM_PUBLIC ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
-    astnode* array, astnode* index)
+    ast_t *ast, astnode* array, astnode* index)
 {
-    GM_PARAM_CHECK(GM_NULL == array, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == index, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == array, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == index, GM_NULL);
 
     ast_array_subsrcipt_node* n = GM_NULL;
-    n = (ast_array_subsrcipt_node*)ast_node_alloc(sizeof(ast_array_subsrcipt_node));
-    if(GM_NULL == n)
+    n = (ast_array_subsrcipt_node*)ast_node_alloc(ast, sizeof(ast_array_subsrcipt_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -508,13 +535,15 @@ GM_PUBLIC ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
     return n;
 }
 
-GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val, gm_char_t *text)
+GM_PUBLIC ast_literal_expr_node* create_literal_char_val(ast_t *ast,
+    gm_char_t char_val, gm_char_t *text)
 {
-    GM_PARAM_CHECK(GM_NULL == text, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == text, GM_NULL);
 
     ast_literal_expr_node* n = GM_NULL;
-    n = (ast_literal_expr_node*)ast_node_alloc(sizeof(ast_literal_expr_node));
-    if(GM_NULL == n)
+    n = (ast_literal_expr_node*)ast_node_alloc(ast, sizeof(ast_literal_expr_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -529,13 +558,15 @@ GM_PUBLIC ast_literal_expr_node* create_literal_char_val(gm_char_t char_val, gm_
     return n;
 }
 
-GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val, gm_char_t *text)
+GM_PUBLIC ast_literal_expr_node* create_literal_string_val(ast_t *ast,
+    gm_char_t* string_val, gm_char_t *text)
 {
-    GM_PARAM_CHECK(GM_NULL == text, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == text, GM_NULL);
 
     ast_literal_expr_node* n = GM_NULL;
-    n = (ast_literal_expr_node*)ast_node_alloc(sizeof(ast_literal_expr_node));
-    if(GM_NULL == n)
+    n = (ast_literal_expr_node*)ast_node_alloc(ast, sizeof(ast_literal_expr_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -550,13 +581,15 @@ GM_PUBLIC ast_literal_expr_node* create_literal_string_val(gm_char_t* string_val
     return n;
 }
 
-GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val, gm_char_t *text)
+GM_PUBLIC ast_literal_expr_node* create_literal_int_val(ast_t *ast,
+    gm_int32_t int_val, gm_char_t *text)
 {
-    GM_PARAM_CHECK(GM_NULL == text, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == text, GM_NULL);
 
     ast_literal_expr_node* n = GM_NULL;
-    n = (ast_literal_expr_node*)ast_node_alloc(sizeof(ast_literal_expr_node));
-    if(GM_NULL == n)
+    n = (ast_literal_expr_node*)ast_node_alloc(ast, sizeof(ast_literal_expr_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -571,13 +604,15 @@ GM_PUBLIC ast_literal_expr_node* create_literal_int_val(gm_int32_t int_val, gm_c
     return n;
 }
 
-GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_val, gm_char_t *text)
+GM_PUBLIC ast_literal_expr_node* create_literal_double_val(ast_t *ast,
+    gm_double_t double_val, gm_char_t *text)
 {
-    GM_PARAM_CHECK(GM_NULL == text, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == text, GM_NULL);
 
     ast_literal_expr_node* n = GM_NULL;
-    n = (ast_literal_expr_node*)ast_node_alloc(sizeof(ast_literal_expr_node));
-    if(GM_NULL == n)
+    n = (ast_literal_expr_node*)ast_node_alloc(ast, sizeof(ast_literal_expr_node));
+    if(!n)
     {
         GM_DEBUG(AST_TAG, "n ast_node_alloc\n");
         return n;
@@ -593,37 +628,59 @@ GM_PUBLIC ast_literal_expr_node* create_literal_double_val(gm_double_t double_va
 }
 
 
-GM_PUBLIC ast_t* ast_init(gm_void_t)
+GM_PUBLIC ast_t* ast_create(gm_void_t)
 {
-    if(g_ast)
+    ast_t *ast = GM_NULL;
+    gm_bool_t is_ok = GM_FALSE;
+    do
     {
-        return g_ast;
+        ast = (ast_t*)GM_MALLOC(sizeof(ast_t));
+        if(!ast)
+        {
+            GM_DEBUG(AST_TAG, "ast GM_MALLOC fail\n");
+            break;
+        }
+
+        ast->astnode_pool = gm_region_create(REGION_SIZE);
+        if(!ast->astnode_pool)
+        {
+            GM_DEBUG(AST_TAG, "ast->astnode_pool gm_region_create fail\n");
+            break;
+        }
+
+        ast->string_pool = gm_string_table_create();
+        if(!ast->string_pool)
+        {
+            GM_DEBUG(AST_TAG, "ast->string_pool gm_string_table_create fail\n");
+            break;
+        }
+        ast->type_pool = type_pool_create(ast);
+        if(!ast->type_pool)
+        {
+            GM_DEBUG(AST_TAG, "ast->type_pool type_pool_create fail\n");
+            break;
+        }
+
+        ast->root = GM_NULL;
+        is_ok = GM_TRUE;
+    } while(0);
+    
+    if(!is_ok)
+    {
+        ast_destroy(ast);
     }
 
-    g_ast = (ast_t*)GM_MALLOC(sizeof(ast_t));
-    if(GM_NULL == g_ast)
-    {
-        GM_DEBUG(AST_TAG, "g_ast GM_MALLOC fail\n");
-        return GM_NULL;
-    }
-
-    g_ast->root = GM_NULL;
-    g_ast->astnode_pool = gm_region_create(REGION_SIZE);
-    g_ast->string_pool = gm_string_table_create();
-    g_ast->type_pool = type_pool_create();
-
-    return g_ast;
+    return ast;
 }
 
-GM_PUBLIC gm_bool_t ast_destroy(ast_t *t)
+GM_PUBLIC gm_bool_t ast_destroy(ast_t *ast)
 {
-    GM_PARAM_CHECK(GM_NULL == t, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_FALSE);
 
-    type_pool_destroy(t->type_pool);
-    gm_region_destroy(t->astnode_pool);
-    gm_string_table_destroy(t->string_pool);
-    t->root = GM_NULL;
-    t = GM_NULL;
+    if(ast->type_pool) type_pool_destroy(ast->type_pool);
+    if(ast->astnode_pool) gm_region_destroy(ast->astnode_pool);
+    if(ast->string_pool) gm_string_table_destroy(ast->string_pool);
+    GM_FREE(ast);
 
     return GM_TRUE;
 }
@@ -634,7 +691,7 @@ GM_PUBLIC gm_size_t get_pointer_size(gm_size_t system_32_or_64)
     return system_32_or_64 >> 3;
 }
 
-
+#if 0
 gm_bool_t ast_builder_test()
 {
     // 构建: int main() { return 1234; }
@@ -670,4 +727,5 @@ gm_bool_t ast_builder_test()
 
     return GM_TRUE;
 }
+#endif
 

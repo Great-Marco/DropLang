@@ -71,7 +71,7 @@ typedef enum {
 
     TOKEN_EOF           // 结束符
 
-}LEXER_TOKEN;
+}LEXER_TOKEN_E;
 
 
 // token
@@ -81,7 +81,7 @@ typedef struct token
     gm_size_t line;             // 
     gm_size_t column;           // 
 
-    LEXER_TOKEN type;
+    LEXER_TOKEN_E type;
 
     union token_data
     {
@@ -89,6 +89,7 @@ typedef struct token
         gm_char_t*  string_data;
         gm_int32_t  int_data;
         gm_double_t double_data;
+        gm_uint64_t all_data;
     } data;
 
     gm_char_t *text;            // 
@@ -96,59 +97,55 @@ typedef struct token
 
     struct token *next;
 
-} Token;
+} token_t;
 
 
 typedef struct token_stream
 {
-    Token *token_head;
-    Token *token_current;
-    Token *token_tail;
+    token_t *token_head;
+    token_t *token_current;
+    token_t *token_tail;
     gm_region_t *token_pool;
     gm_string_table_t *string_pool;
     gm_size_t token_count;
 
-} TokenStream;
+} token_stream_t;
 
 
 
 // 缓冲区管理结构体
-typedef struct
+typedef struct lexer_buff
 {
     gm_size_t pos;              // 缓冲区开始下标
     gm_size_t used;             // 缓冲区已使用的偏移量
     gm_size_t capacity;         // 缓冲区容量
     gm_char_t *buff;            // 缓冲区指针
-}BuffManager;
+} lexer_buff_t;
 
 // 文件管理结构体
-typedef struct
+typedef struct lexer_file
 {
+    FILE *fp;
+    gm_char_t *file_name;       // 文件名
+    gm_bool_t is_open;
     gm_bool_t reentry;          // 是否可以继续使用
     gm_bool_t eof_reached;      // 是否到达文件末尾
     gm_size_t offset;           // 文件指针相对于文件头当前位置
-    gm_char_t *file_name;       // 文件名
+    lexer_buff_t *handle;   // 文件对应的缓冲区管理
 
-    BuffManager *buff_handle;   // 文件对应的缓冲区管理
-}FileManager;
-
-
-FileManager* FileManager_Create(const gm_char_t *file_name, 
-    gm_size_t len, gm_size_t buff_size);
-
-gm_bool_t FileManager_Release(FileManager *pManager);
+} lexer_file_t;
 
 
 
-GM_PUBLIC gm_bool_t lexer_init(gm_char_t *file_name);
+
+GM_PUBLIC gm_bool_t lexer_init(gm_char_t *file_name, gm_size_t buff_size);
 GM_PUBLIC gm_bool_t lexer_destroy(gm_void_t);
-GM_PUBLIC gm_bool_t lexer(FileManager *pManager);
 
-GM_PUBLIC Token* get_cur_token(gm_void_t);
-GM_PUBLIC Token* get_next_token(gm_void_t);
-GM_PUBLIC gm_bool_t expect_token(LEXER_TOKEN type);
-GM_PUBLIC gm_bool_t reset_cur_token(Token *current);
-GM_PUBLIC gm_bool_t token_is_base_type(LEXER_TOKEN type);
+GM_PUBLIC token_t* get_cur_token(gm_void_t);
+GM_PUBLIC token_t* get_next_token(gm_void_t);
+GM_PUBLIC gm_bool_t expect_token(LEXER_TOKEN_E type);
+GM_PUBLIC gm_bool_t reset_cur_token(token_t *current);
+GM_PUBLIC gm_bool_t token_is_base_type(LEXER_TOKEN_E type);
 
 
 #endif /* __LEXER_H__ */

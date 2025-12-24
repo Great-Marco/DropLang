@@ -20,15 +20,14 @@
     printf("[%s:%d] "format, __FUNCTION__, __LINE__, ##__VA_ARGS__ );
 
 
-// #define BUFF_SIZE   4*1024
-#define BUFF_SIZE   50      // 缓冲区大小不能小于单个单词的最大长度
-FileManager *pFile = GM_NULL;
+#define BUFF_SIZE   4*1024
+// #define BUFF_SIZE   50      // 缓冲区大小不能小于单个单词的最大长度
 
 int test(void)
 {
     gm_bool_t is_success = GM_FALSE;
     ppcs_context_t *ppcs = GM_NULL;
-    Parser *parser = GM_NULL;
+    parser_t *parser = GM_NULL;
     semantic_context_t *semantic = GM_NULL;
     ir_context_t *ir = GM_NULL;
     register_alloc_t *reg = GM_NULL;
@@ -59,9 +58,15 @@ int test(void)
 
         target_arch = target_arch_config_init(ARCH_X86);
 
-        lexer_init(output_name);
-        parser = parser_init();
-        is_success = parser_analysis();
+        is_success = lexer_init(output_name, BUFF_SIZE);
+        if(!is_success)
+        {
+            debug("lexer_init fail\n");
+            break;
+        }
+
+        parser = parser_create(output_name);
+        is_success = parser_analysis(parser);
         if(!is_success)
         {
             debug("parser_analysis fail\n");

@@ -61,7 +61,7 @@ GM_PUBLIC scope* create_global_scope(gm_void_t);
 GM_PUBLIC gm_bool_t exit_current_scope(scope *s);
 GM_PUBLIC scope* enter_new_scope(scope *parent, gm_char_t *name);
 
-GM_PUBLIC gm_bool_t check_redefinition(scope *s, gm_char_t *name);
+GM_PUBLIC gm_bool_t check_is_redefinition(scope *s, gm_char_t *name);
 
 GM_PUBLIC gm_bool_t scope_add_symbol_entry(scope *s, symbol_entry *entry);
 GM_PUBLIC symbol_entry* scope_create_symbol_entry(scope* scope,
