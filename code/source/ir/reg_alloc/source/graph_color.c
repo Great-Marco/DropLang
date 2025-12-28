@@ -1,7 +1,27 @@
+/**********************************************************
+ * 文件名称: graph_color.c
+ * 文件功能: 图的着色算法的具体实现
+ * 
+ * 【实现概述】
+ * 1. 生成的每个中间代码函数对应一个冲突图，需要执行一次图的着色算法
+ * 2. 由图的着色算法结构体管理所有的函数分配结果
+ * 3. 对溢出的节点进行标记，由下一个编译阶段处理
+ * 
+ * 【核心算法】
+ * 1. 具体看 graph_color_run() 的注释
+ * 
+ * 【性能考虑】
+ * 1. 冲突图和节点的内存申请采用内存池
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
 
 
 #include "register_alloc.h"
 
+// 从区域分配器中申请内存
 GM_LOCAL gm_void_t* graph_color_alloc(graph_color_t *gc, gm_size_t size)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == gc, GM_NULL);
@@ -9,7 +29,7 @@ GM_LOCAL gm_void_t* graph_color_alloc(graph_color_t *gc, gm_size_t size)
     return gm_region_alloc(gc->pool, size);
 }
 
-// 创建图
+// 创建冲突图
 GM_LOCAL graph_t* graph_create(graph_color_t *gc, gm_size_t colors)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == gc, GM_NULL);
@@ -84,8 +104,6 @@ GM_LOCAL gm_bool_t func_alloc_add(graph_color_t *gc, func_alloc_t *fa)
     return GM_TRUE;
 }
 
-
-
 // 创建冲突图的节点
 GM_LOCAL graph_node_t* graph_node_create(graph_color_t *gc,
     gm_char_t *var_name, gm_size_t var_size,
@@ -125,7 +143,6 @@ GM_LOCAL gm_bool_t graph_add_node(graph_t *g, graph_node_t *n)
 
     return GM_TRUE;
 }
-
 
 // 添加冲突图的边
 GM_LOCAL gm_bool_t graph_add_edge(graph_color_t *gc, graph_t *g,
@@ -171,7 +188,6 @@ GM_LOCAL gm_bool_t graph_add_edge(graph_color_t *gc, graph_t *g,
     return GM_TRUE;
 }
 
-
 // 检查活跃区间是否重叠
 GM_LOCAL gm_bool_t graph_node_is_confict(graph_node_t *n1, graph_node_t *n2)
 {
@@ -182,10 +198,11 @@ GM_LOCAL gm_bool_t graph_node_is_confict(graph_node_t *n1, graph_node_t *n2)
     gm_bool_t overlaps = !(n1->end_pos < n2->start_pos ||
                            n2->end_pos < n1->start_pos);
 
+    // 相同的节点判断为真
     return overlaps && n1 != n2;
 }
 
-
+// 从中间代码的函数结果中构建冲突图
 GM_LOCAL gm_bool_t func_alloc_build_graph(graph_color_t *gc,
     func_alloc_t *fa)
 {
@@ -228,8 +245,6 @@ GM_LOCAL gm_bool_t func_alloc_build_graph(graph_color_t *gc,
     return GM_TRUE;
 }
 
-
-
 // 移除某个节点
 GM_LOCAL gm_bool_t graph_remove_node(graph_node_t *n)
 {
@@ -253,6 +268,7 @@ GM_LOCAL gm_bool_t graph_remove_node(graph_node_t *n)
     return GM_TRUE;
 }
 
+// 检查冲突图的节点能否被移除
 GM_LOCAL gm_bool_t graph_node_check_can_remove(graph_node_t *n, gm_size_t color)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == n, GM_FALSE);
@@ -263,7 +279,6 @@ GM_LOCAL gm_bool_t graph_node_check_can_remove(graph_node_t *n, gm_size_t color)
                             n->color == VIRTUAL_REG_NULL;
     return can_remove;
 }
-
 
 // 简化阶段：反复移除度数小于color的节点
 GM_LOCAL gm_bool_t graph_simplify(func_alloc_t *fa, gm_size_t color)
@@ -319,7 +334,6 @@ GM_LOCAL graph_node_t* graph_select_spill_node(graph_t *g)
 
     return spill_node_t;
 }
-
 
 // 创建溢出节点
 GM_LOCAL spill_node_t* func_alloc_create_spill_node(
@@ -378,7 +392,6 @@ GM_LOCAL gm_bool_t func_alloc_handle_spill_node(graph_color_t *gc,
 
     return GM_TRUE;
 }
-
 
 // 给单个节点分配颜色
 GM_LOCAL gm_bool_t graph_assign_color_to_node(func_alloc_t *fa,
@@ -544,6 +557,7 @@ GM_LOCAL gm_bool_t graph_print(graph_t *g)
     return GM_TRUE;
 }
 
+// 创建图的着色算法结构体
 GM_PUBLIC graph_color_t* graph_color_create(gm_size_t num_gen_regs, 
     gm_size_t num_arg_regs, gm_size_t pool_size)
 {
@@ -573,7 +587,7 @@ GM_PUBLIC graph_color_t* graph_color_create(gm_size_t num_gen_regs,
     return gc;
 }
 
-
+// 执行图的着色算法
 GM_PUBLIC gm_bool_t graph_color_run(graph_color_t* gc,
     ir_context_t *ir)
 {
@@ -623,7 +637,7 @@ GM_PUBLIC gm_bool_t graph_color_run(graph_color_t* gc,
     return is_success;
 }
 
-
+// 销毁图的着色算法结构体
 GM_PUBLIC gm_bool_t graph_color_destroy(graph_color_t *gc)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == gc, GM_FALSE);

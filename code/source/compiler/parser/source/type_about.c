@@ -1,3 +1,21 @@
+/**********************************************************
+ * 文件名称: type_about.c
+ * 文件功能: 与类型操作相关的具体实现
+ * 
+ * 【实现概述】
+ * 1. 略
+ * 
+ * 【核心算法】
+ * 1. 略
+ * 
+ * 【性能考虑】
+ * 1. 略
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
+
 
 #include "parser.h"
 
@@ -8,7 +26,6 @@ GM_PUBLIC gm_bool_t print_type_node(ast_type_node* type)
 
     return GM_TRUE;
 }
-
 
 // 检查类型是否相同
 GM_PUBLIC gm_bool_t is_strictly_same_type(ast_type_node* type1, ast_type_node* type2)
@@ -33,7 +50,6 @@ GM_PUBLIC gm_bool_t is_void_type(ast_type_node* type)
     return ((type->kind == TYPE_BASIC) &&
         (type->data.basic_type == BASIC_VOID));
 }
-
 
 // 检查是否为整数类型
 GM_PUBLIC gm_bool_t is_int_type(ast_type_node* type)
@@ -104,7 +120,6 @@ GM_PUBLIC gm_bool_t can_convert_basic_types(ast_type_node* from, ast_type_node* 
     return GM_FALSE;
 }
 
-
 // 指针类型之间的转换检查
 GM_PUBLIC gm_bool_t can_convert_pointers(
     ast_type_node* from_ptr, ast_type_node* to_ptr)
@@ -152,7 +167,6 @@ GM_PUBLIC gm_bool_t can_convert_pointers(
     return GM_FALSE;
 }
 
-
 // 检查是否可以进行隐式转换
 GM_PUBLIC gm_bool_t can_convert_implicitly(ast_type_node* from, ast_type_node* to)
 {
@@ -164,7 +178,7 @@ GM_PUBLIC gm_bool_t can_convert_implicitly(ast_type_node* from, ast_type_node* t
     {
         return GM_TRUE;
     }
-    
+
     // 2、基本类型之间的隐式转换
     if (is_basic_type(from) && is_basic_type(to))
     {
@@ -243,7 +257,6 @@ GM_PUBLIC ast_type_node* promote_arithmetic_types(ast_type_node* left, ast_type_
     // 默认返回int类型
     return create_basic_type_node_from_pool(BASIC_INT);
 }
-
 
 // 获取表达式类型
 GM_PUBLIC ast_type_node* get_ast_expr_type(astnode *node)
@@ -334,7 +347,7 @@ GM_PUBLIC ast_type_node* infer_binary_expr_node(ast_binary_expr_node* expr)
     return n;
 }
 
-
+// 获取变量类型的大小，未完善
 GM_PUBLIC gm_size_t get_var_type_size(ast_type_node *type)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == type, 0);

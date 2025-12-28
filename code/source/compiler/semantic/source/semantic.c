@@ -1,3 +1,21 @@
+/**********************************************************
+ * 文件名称: semantic.c
+ * 文件功能: 语义分析的具体实现
+ * 
+ * 【实现概述】
+ * 1. 采用访问者模式遍历抽象语法树，完成语义检查
+ * 
+ * 【核心算法】
+ * 1. 访问者模式
+ * 
+ * 【性能考虑】
+ * 1. 无
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月27日
+ * 版本: v1.0
+ ***********************************************************/
+
 
 
 #include "semantic.h"
@@ -86,6 +104,7 @@ GM_LOCAL gm_bool_t semantic_visit_container(ast_container_node* node, gm_void_t 
     return is_success;
 }
 
+// 检查类型节点
 GM_LOCAL gm_bool_t semantic_visit_type(ast_type_node* node, gm_void_t *context)
 {
     // GM_LOCAL_PARAM_CHECK(GM_NULL == node , GM_FALSE);
@@ -94,6 +113,7 @@ GM_LOCAL gm_bool_t semantic_visit_type(ast_type_node* node, gm_void_t *context)
     return GM_TRUE;
 }
 
+// 检查标识符节点
 GM_LOCAL gm_bool_t semantic_visit_indentifier(ast_identifier_node* node, gm_void_t *context)
 {
     // GM_LOCAL_PARAM_CHECK(GM_NULL == node , GM_FALSE);
@@ -236,7 +256,7 @@ GM_LOCAL gm_bool_t semantic_visit_return_stmt(ast_return_stmt_node* node, gm_voi
     return GM_TRUE;
 }
 
-// 检查 if 语句
+// 检查 if 语句，未实现
 GM_LOCAL gm_bool_t semantic_visit_if_stmt(ast_if_stmt_node* node, gm_void_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == node , GM_FALSE);
@@ -244,7 +264,7 @@ GM_LOCAL gm_bool_t semantic_visit_if_stmt(ast_if_stmt_node* node, gm_void_t *con
     return GM_TRUE;
 }
 
-// 检查一元表达式
+// 检查一元表达式，未实现
 GM_LOCAL gm_bool_t semantic_visit_unary_expr(ast_unary_expr_node* node, gm_void_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == node , GM_FALSE);
@@ -253,7 +273,7 @@ GM_LOCAL gm_bool_t semantic_visit_unary_expr(ast_unary_expr_node* node, gm_void_
     return GM_TRUE;
 }
 
-// 检查二元表达式
+// 检查二元表达式，简单实现
 GM_LOCAL gm_bool_t semantic_visit_binary_expr(ast_binary_expr_node* node, gm_void_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == node , GM_FALSE);
@@ -367,7 +387,7 @@ GM_LOCAL gm_bool_t semantic_visit_func_call(ast_func_call_node* node, gm_void_t 
     return GM_TRUE;
 }
 
-// 检查常量表达式
+// 检查常量表达式，未完善
 GM_LOCAL gm_bool_t semantic_visit_literal_expr(ast_literal_expr_node* node, gm_void_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == node , GM_FALSE);
@@ -375,8 +395,6 @@ GM_LOCAL gm_bool_t semantic_visit_literal_expr(ast_literal_expr_node* node, gm_v
 
     return GM_TRUE;
 }
-
-
 
 // 语义分析遍历开始点
 GM_LOCAL gm_bool_t semantic_visit_start(semantic_context_t *context)

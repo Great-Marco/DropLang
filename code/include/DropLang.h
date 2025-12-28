@@ -1,12 +1,20 @@
-/***********************************************************
-
- * Copyright (c) 2025, Great Macro, All Rights Reserved.
- * File:        DropLang.h
- * Date:        2025-01-20
- * Author:      Great Macro
- * Version:     1.0
- * Description: 对通用内核链表的插入、删除、判空等操作进行声明和定义
-
+/*************************************************************
+ * 文件名称: DropLang.h
+ * 文件功能: 定义DropLang语言的基本类型和宏
+ * 
+ * 【模块概述】
+ * 通过提供一些基本类型和关键字处理，实现代码规范化
+ * 
+ * 【使用说明】
+ * 1. GM_PUBLIC_PARAM_CHECK用于外部接口参数检查
+ * 2. GM_LOCAL_PARAM_CHECK用于内部接口参数检查
+ * 
+ * 【注意事项】
+ * 1. GM_DEBUG 用于简单的调试，需要扩展为分等级
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
  ***********************************************************/
 
 #ifndef __DROPLANG_H__
@@ -48,13 +56,12 @@
     #define GM_LOCAL_PARAM_CHECK(param, ret) ((void*)0)
 #endif
 
-#define GM_PARAM_CHECK(param, ret) ((void*)0)
 
 
 #define GM_FREE                         free
 #define GM_STRLEN                       strlen
 #define GM_STRCMP                       strcmp
-#define GM_STRNCMP                       strncmp
+#define GM_STRNCMP                      strncmp
 #define GM_STRCAT                       strcat
 #define GM_STRDUP                       strdup
 #define GM_SPRINTF                      sprintf
@@ -82,7 +89,6 @@ typedef unsigned long long              gm_uint64_t;
 typedef unsigned long long              gm_ubase_t;
 
 
-
 typedef gm_uint8_t                      gm_flag_t;
 typedef gm_uint8_t                      gm_bool_t;
 typedef gm_int8_t                       gm_char_t;
@@ -91,17 +97,5 @@ typedef gm_uint8_t                      gm_uchar_t;
 typedef gm_uint32_t                     gm_len_t;
 typedef gm_uint32_t                     gm_index_t;
 typedef gm_uint32_t                     gm_size_t;
-
-
-
-
-
-
-
-
-
-
-
-
 
 #endif /* __DROPLANG_H__ */

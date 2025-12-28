@@ -1,3 +1,23 @@
+/*************************************************************
+ * 文件名称: directive.h
+ * 文件功能: 定义预处理指令集的公共接口
+ * 
+ * 【模块概述】
+ * 通过行处理器来处理源程序中的每个逻辑行，解析预处理指令
+ * 
+ * 【使用说明】
+ * 1. line_handler_run() 只处理一个逻辑行
+ * 
+ * 【注意事项】
+ * 1. 部分预处理指令留有扩展，未完成实现，如include
+ * 2. 宏展开，目前只支持一级展开
+ * 3. 条件编译的表达式只支持简单的整型和宏
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月27日
+ * 版本: v1.0
+ ***********************************************************/
+
 
 #ifndef __DIRECTIVE_H__
 #define __DIRECTIVE_H__
@@ -10,6 +30,7 @@
 
 #define DIR_TAG         "directive"
 
+// 预处理指令类型
 typedef enum
 {
     DIR_NONE = -1,
@@ -44,34 +65,36 @@ typedef enum
 } COND_COMPILE_E;
 
 
-
+// 定义条件编译节点
 typedef struct cond_compile_node_t
 {
     COND_COMPILE_E type;
-    gm_size_t line;
-    gm_bool_t is_active;
-    gm_bool_t seen_true;
-    gm_bool_t in_else_branch;
+    gm_size_t line;                 // 条件编译指令所在行数
+    gm_bool_t is_active;            // 节点是否活跃
+    gm_bool_t seen_true;            // 是否已经遇到真分支
+    gm_bool_t in_else_branch;       // 是否在else分支
     struct cond_compile_node_t *prev;
 } cond_compile_node_t;
 
-
+// 定义条件编译栈
 typedef struct cond_compile
 {
     cond_compile_node_t *top;
     gm_size_t depth;
 } cond_compile_t;
 
-
+// 定义行处理器
 typedef struct line_handler
 {
-    gm_region_t *pool;
-    macro_t macro_table;
-    cond_compile_t cc;
+    gm_region_t *pool;          // 内存池
+    macro_t macro_table;        // 宏表
+    cond_compile_t cc;          // 条件编译栈
 } line_handler_t;
 
+// 条件编译指令函数指针
 typedef (*handle_func_t)(line_handler_t* handler, logic_line_t* line);
 
+// 定义条件编译指令结构体
 typedef struct dir_keyword
 {
     DIR_TYPE_E type;

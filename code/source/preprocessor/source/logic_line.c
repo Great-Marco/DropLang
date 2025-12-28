@@ -1,6 +1,25 @@
+/**********************************************************
+ * 文件名称: logic_line.c
+ * 文件功能: 逻辑行的具体实现
+ * 
+ * 【实现概述】
+ * 1. 略
+ * 
+ * 【核心算法】
+ * 1. 略
+ * 
+ * 【性能考虑】
+ * 1. 采用realloc动态扩容，缓冲区建议设置大一点
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月27日
+ * 版本: v1.0
+ ***********************************************************/
+
 
 #include "logic_line.h"
 
+// 逻辑行状态重置
 GM_PUBLIC gm_bool_t logic_line_reset(logic_line_t *line)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == line, GM_FALSE);
@@ -13,7 +32,7 @@ GM_PUBLIC gm_bool_t logic_line_reset(logic_line_t *line)
     return GM_TRUE;
 }
 
-
+// 扩大一倍逻辑行的缓冲区
 GM_PUBLIC gm_bool_t logic_line_buff_realloc(logic_line_t *line)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == line, GM_FALSE);
@@ -31,7 +50,7 @@ GM_PUBLIC gm_bool_t logic_line_buff_realloc(logic_line_t *line)
     return GM_TRUE;
 }
 
-
+// 创建逻辑行
 GM_PUBLIC logic_line_t* logic_line_create(gm_size_t capacity)
 {
     logic_line_t *line = GM_NULL;
@@ -56,6 +75,7 @@ GM_PUBLIC logic_line_t* logic_line_create(gm_size_t capacity)
     return line;
 }
 
+// 销毁逻辑行
 GM_PUBLIC gm_bool_t logic_line_destroy(logic_line_t *line)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == line, GM_FALSE);

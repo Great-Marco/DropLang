@@ -1,3 +1,24 @@
+/*************************************************************
+ * 文件名称: symbol_table.h
+ * 文件功能: 定义符号表的公共接口
+ * 
+ * 【模块概述】
+ * 通过定义符号表接口给外部实现函数和变量的信息查询
+ * 
+ * 【使用说明】
+ * 1. 初始化后，可以进行对应的操作
+ * 
+ * 【注意事项】
+ * 1. struct和typedef等未实现
+ * 2. 符号表的建立在语法分析阶段开始，语义分析阶段完善
+ * 3. 符号的类型大小未完善，指针的大小需要根据系统位数决定
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
+
+
 #ifndef __SYMBOL_TABLE_H__
 #define __SYMBOL_TABLE_H__
 
@@ -21,34 +42,34 @@ typedef enum
 
 } SYMBOL_TYPE_E;
 
+// 符号表条目
 typedef struct symbol_entry
 {
-    gm_char_t *name;
-    gm_size_t size;
-    SYMBOL_TYPE_E symbol_type;
-
-    gm_void_t *data;
+    gm_char_t *name;            // 符号原名，变量名，函数名这些
+    gm_size_t size;             // 符号类型的大小
+    SYMBOL_TYPE_E symbol_type;  // 符号种类
+    gm_void_t *data;            // 一般是指向AST节点
 
     gm_list_t list;
 } symbol_entry;
 
+// 定义作用域
 typedef struct scope
 {
     gm_bool_t is_valid;         // 是否生效
-    gm_int32_t level;
-    gm_size_t count;
+    gm_int32_t level;           // 作用域层级，0最高，越大越小
+    gm_size_t count;            // 符号数量
     gm_char_t *scope_name;      // 作用域名称
-    symbol_entry *symbol;
-    struct scope *parent;
+    symbol_entry *symbol;       // 符号列表
+    struct scope *parent;       // 上一级作用域
 } scope;
 
-
+// 定义符号表
 typedef struct symbol_table
 {
-    scope *current;
-    scope *global;
-    // gm_string_table_t *string_pool;     // 整个文件的符号分配
-    gm_region_t *pool;     // 分配内存池
+    scope *current;         // 当前的作用域
+    scope *global;          // 全局作用域
+    gm_region_t *pool;      // 分配内存池
 } symbol_table_t;
 
 

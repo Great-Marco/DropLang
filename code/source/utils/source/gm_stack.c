@@ -1,12 +1,29 @@
+/**********************************************************
+ * 文件名称: gm_stack.c
+ * 文件功能: 通用栈的具体实现
+ * 
+ * 【实现概述】
+ * 1. 略
+ * 
+ * 【核心算法】
+ * 1. 略
+ * 
+ * 【性能考虑】
+ * 1. 对于栈的深度比较小的，可以降低内存池大小，同时考虑对象池
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月27日
+ * 版本: v1.0
+ ***********************************************************/
 
 
 #include "gm_stack.h"
 
-
+// 通用栈节点创建
 GM_LOCAL gm_stack_node_t* gm_stack_node_create(gm_stack_t *stack, gm_void_t *data)
 {
-    GM_PARAM_CHECK(GM_NULL == stack, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == data, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == stack, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == data, GM_NULL);
 
     gm_stack_node_t *n = GM_NULL;
     n = (gm_stack_node_t*)gm_region_alloc(stack->pool, sizeof(gm_stack_node_t));
@@ -22,7 +39,7 @@ GM_LOCAL gm_stack_node_t* gm_stack_node_create(gm_stack_t *stack, gm_void_t *dat
     return n;
 }
 
-// 创建
+// 创建通用栈
 GM_PUBLIC gm_stack_t* gm_stack_create(gm_size_t size)
 {
     gm_stack_t *stack = GM_NULL;
@@ -46,14 +63,13 @@ GM_PUBLIC gm_stack_t* gm_stack_create(gm_size_t size)
     return stack;
 }
 
-// 压栈
+// 压栈，注意数据不能为空
 GM_PUBLIC gm_bool_t gm_stack_push(gm_stack_t *stack, gm_void_t *data)
 {
-    GM_PARAM_CHECK(GM_NULL == stack, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == data, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == stack, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == data, GM_FALSE);
 
-    gm_stack_node_t *node = GM_NULL;
-    node = gm_stack_node_create(stack, data);
+    gm_stack_node_t *node = gm_stack_node_create(stack, data);
     if(GM_NULL == node)
     {
         GM_DEBUG(UTILS_TAG, "node gm_stack_node_create fail\n");
@@ -79,7 +95,7 @@ GM_PUBLIC gm_bool_t gm_stack_push(gm_stack_t *stack, gm_void_t *data)
 // 出栈
 GM_PUBLIC gm_void_t* gm_stack_pop(gm_stack_t *stack)
 {
-    GM_PARAM_CHECK(GM_NULL == stack, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == stack, GM_NULL);
 
     if(0 == stack->nums)
     {
@@ -109,7 +125,7 @@ GM_PUBLIC gm_void_t* gm_stack_pop(gm_stack_t *stack)
 // 取顶
 GM_PUBLIC gm_void_t* gm_stack_get_top(gm_stack_t *stack)
 {
-    GM_PARAM_CHECK(GM_NULL == stack, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == stack, GM_NULL);
 
     return stack->top->data;
 }
@@ -117,7 +133,7 @@ GM_PUBLIC gm_void_t* gm_stack_get_top(gm_stack_t *stack)
 // 销毁
 GM_PUBLIC gm_bool_t gm_stack_destroy(gm_stack_t *stack)
 {
-    GM_PARAM_CHECK(GM_NULL == stack, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == stack, GM_FALSE);
 
     gm_region_destroy(stack->pool);
     GM_FREE(stack);
@@ -129,7 +145,7 @@ GM_PUBLIC gm_bool_t gm_stack_destroy(gm_stack_t *stack)
 // 判空
 GM_PUBLIC gm_bool_t gm_stack_is_empty(gm_stack_t *stack)
 {
-    GM_PARAM_CHECK(GM_NULL == stack, GM_TRUE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == stack, GM_TRUE);
 
     return (0 == stack->nums);
 }
@@ -137,7 +153,7 @@ GM_PUBLIC gm_bool_t gm_stack_is_empty(gm_stack_t *stack)
 
 GM_LOCAL gm_bool_t gm_stack_print_for_debug(gm_stack_t *stack)
 {
-    GM_PARAM_CHECK(GM_NULL == stack, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == stack, GM_FALSE);
 
     gm_stack_node_t *n = GM_NULL;
     GM_PRINTF("stack show from up to down:\n");

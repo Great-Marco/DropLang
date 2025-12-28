@@ -1,3 +1,24 @@
+/*************************************************************
+ * 文件名称: parser.h
+ * 文件功能: 定义语法分析的公共接口
+ * 
+ * 【模块概述】
+ * 通过处理词法分析的token，完成语法分析，构建出抽象语法树
+ * 
+ * 【使用说明】
+ * 1. 使用parser_create() 初始化
+ * 2. 使用parser_analysis() 开始语法分析
+ * 3. 使用parser_destroy() 销毁
+ * 
+ * 【注意事项】
+ * 1. 目前只支持函数定义，局部变量定义，简单的加减法操作
+ * 2. 其他语法规则未实现，如if语句识别
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
+
 #ifndef __PARSER_H__
 #define __PARSER_H__
 
@@ -25,11 +46,10 @@ typedef enum
 
 typedef struct parser
 {
-    gm_char_t *file_name;
+    gm_char_t *file_name;   // 输入的文件名
     ast_t *tree;            // 抽象语法树
     symbol_table_t *table;  // 符号表
-    gm_size_t size;
-    gm_size_t stmt_num;
+    gm_size_t stmt_num;     // 全局节点
 } parser_t;
 
 

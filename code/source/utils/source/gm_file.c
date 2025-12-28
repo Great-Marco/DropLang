@@ -1,3 +1,22 @@
+/************************************************************
+ * 文件名称: gm_file.c
+ * 文件功能: 逻辑行的具体实现
+ * 
+ * 【实现概述】
+ * 1. 同时申请一个字符数组作为缓冲区，提供一个外部操作接口进行写入，
+ * 写入的结果先存放在缓冲区，缓冲区满后，才进行系统调用写入文件
+ * 
+ * 【核心算法】
+ * 1. 看对应的函数注释
+ * 
+ * 【性能考虑】
+ * 1. 缓冲区的大小可以根据需要来设置
+ * 2. 对于写入较大的字符串时，直接写入文件，不使用缓冲区
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
 
 
 #include "gm_file.h"
@@ -6,8 +25,8 @@
 GM_PUBLIC gm_file_buffer_t* gm_file_buffer_create(
     gm_char_t *file_name, gm_char_t *file_mode, gm_size_t buff_size)
 {
-    GM_PARAM_CHECK(GM_NULL == file_name, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == file_mode, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == file_name, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == file_mode, GM_NULL);
 
     gm_file_buffer_t *fb = GM_NULL;
     fb = (gm_file_buffer_t*)GM_MALLOC(sizeof(gm_file_buffer_t));
@@ -57,7 +76,7 @@ GM_PUBLIC gm_file_buffer_t* gm_file_buffer_create(
 // 销毁文件缓冲区
 GM_PUBLIC gm_bool_t gm_file_buffer_destroy(gm_file_buffer_t *fb)
 {
-    GM_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
 
     gm_file_buffer_close(fb);
 
@@ -73,7 +92,7 @@ GM_PUBLIC gm_bool_t gm_file_buffer_destroy(gm_file_buffer_t *fb)
 // 打开文件缓冲区
 GM_PUBLIC gm_bool_t gm_file_buffer_open(gm_file_buffer_t *fb)
 {
-    GM_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
 
     // 不需要重复打开
     if(fb->is_open)
@@ -97,7 +116,7 @@ GM_PUBLIC gm_bool_t gm_file_buffer_open(gm_file_buffer_t *fb)
 // 关闭文件缓冲区
 GM_PUBLIC gm_bool_t gm_file_buffer_close(gm_file_buffer_t *fb)
 {
-    GM_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
 
     if(GM_FALSE == fb->is_open)
     {
@@ -115,7 +134,7 @@ GM_PUBLIC gm_bool_t gm_file_buffer_close(gm_file_buffer_t *fb)
 // 刷新文件缓冲区
 GM_PUBLIC gm_bool_t gm_file_buffer_fflush(gm_file_buffer_t *fb)
 {
-    GM_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
     gm_size_t write_bytes = 0;
 
     if(GM_FALSE == fb->is_open)
@@ -146,7 +165,7 @@ GM_PUBLIC gm_bool_t gm_file_buffer_fflush(gm_file_buffer_t *fb)
 GM_PUBLIC gm_bool_t gm_file_buffer_write(gm_file_buffer_t *fb,
     GM_CONST gm_char_t *format, ...)
 {
-    GM_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
 
     if(GM_FALSE == fb->is_open)
     {
@@ -227,9 +246,9 @@ GM_PUBLIC gm_bool_t gm_file_buffer_write(gm_file_buffer_t *fb,
 GM_PUBLIC gm_bool_t gm_file_buffer_write_string(
     gm_file_buffer_t *fb, GM_CONST gm_char_t *string, gm_size_t len)
 {
-    GM_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == string, GM_FALSE);
-    GM_PARAM_CHECK(0 == len, GM_TRUE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == string, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(0 == len, GM_TRUE);
 
     gm_size_t remain = 0;
     gm_bool_t status = GM_FALSE;
@@ -281,7 +300,7 @@ GM_PUBLIC gm_bool_t gm_file_buffer_write_string(
 // 从文件缓冲区读(未完善)
 GM_PUBLIC gm_bool_t gm_file_buffer_read(gm_file_buffer_t *fb)
 {
-    GM_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == fb, GM_FALSE);
 
     gm_size_t read_bytes = 0;
 

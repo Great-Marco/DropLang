@@ -1,8 +1,29 @@
+/**********************************************************
+ * 文件名称: directive.c
+ * 文件功能: 预处理指令集的具体实现
+ * 
+ * 【实现概述】
+ * 1. 每行中如果第一个有效字符是预处理关键字时就执行对应的预处理指令
+ * 2. 如果不是，那就要做宏展开
+ * 3. 空格、空行和换行符按需写入缓冲区
+ * 
+ * 【核心算法】
+ * 1. 看注释
+ * 
+ * 【性能考虑】
+ * 1. 行处理器过程中产生的宏的值用内存池存储
+ * 2. 条件编译指令的执行采用查表的方式执行
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
+
 
 
 #include "directive.h"
-// 对预处理指令集进行处理
 
+// 定义条件编译指令函数
 GM_LOCAL gm_bool_t handle_directive_define(line_handler_t *handler,
     logic_line_t *line);
 GM_LOCAL gm_bool_t handle_directive_undef(line_handler_t *handler,
@@ -22,7 +43,7 @@ GM_LOCAL gm_bool_t handle_directive_endif(line_handler_t *handler,
 GM_LOCAL gm_bool_t handle_directive_include(line_handler_t *handler,
     logic_line_t *line);
 
-
+// 条件编译指令集
 GM_LOCAL dir_keyword_t g_dir_keyword[DIR_MAX] = 
 {
     {DIR_DEFINE, "define",  handle_directive_define},
@@ -36,6 +57,7 @@ GM_LOCAL dir_keyword_t g_dir_keyword[DIR_MAX] =
     {DIR_INCLUDE, "include", handle_directive_include},
 };
 
+// 从行处理器中申请内存
 GM_LOCAL gm_void_t* line_handler_alloc(line_handler_t *handler, gm_size_t size)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == handler, GM_NULL);
@@ -43,6 +65,7 @@ GM_LOCAL gm_void_t* line_handler_alloc(line_handler_t *handler, gm_size_t size)
     return gm_region_alloc(handler->pool, size);
 }
 
+// 从行处理器中复制字符串，一般是宏的值
 GM_LOCAL gm_char_t* line_handler_strdup(line_handler_t *handler,
     gm_char_t *src, gm_size_t len)
 {
@@ -57,7 +80,7 @@ GM_LOCAL gm_char_t* line_handler_strdup(line_handler_t *handler,
     return dst;
 }
 
-
+// 跳过多余的空白，会修改逻辑行的状态
 GM_LOCAL gm_bool_t skip_redundant_space(logic_line_t *line)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == line, GM_FALSE);
@@ -71,6 +94,7 @@ GM_LOCAL gm_bool_t skip_redundant_space(logic_line_t *line)
     return GM_TRUE;
 }
 
+// 通过标识符执行对应的条件编译指令
 GM_LOCAL gm_bool_t handle_directive_by_name(line_handler_t *handler,
     logic_line_t *line, gm_char_t *str, gm_size_t len)
 {
@@ -78,7 +102,7 @@ GM_LOCAL gm_bool_t handle_directive_by_name(line_handler_t *handler,
     GM_LOCAL_PARAM_CHECK(GM_NULL == line, GM_FALSE);
     GM_LOCAL_PARAM_CHECK(GM_NULL == str, GM_FALSE);
 
-    // 优化处理：长度超过目前所有预处理关键字，说明语法错误
+    // 优化处理：长度超过目前所有条件编译关键字，说明语法错误
     if(len > 7)
     {
         GM_DEBUG(DIR_TAG, "expect a directive\n");
@@ -109,24 +133,26 @@ GM_LOCAL gm_bool_t handle_directive_by_name(line_handler_t *handler,
     return GM_FALSE;
 }
 
-GM_PUBLIC cond_compile_node_t* cond_compile_get_top(cond_compile_t *cc)
+// 获取条件编译栈顶
+GM_LOCAL cond_compile_node_t* cond_compile_get_top(cond_compile_t *cc)
 {
-    GM_PUBLIC_PARAM_CHECK(GM_NULL == cc, GM_NULL);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == cc, GM_NULL);
 
     return cc->top;
 }
 
-
-GM_PUBLIC gm_bool_t cond_compile_top_isempty(cond_compile_t *cc)
+// 条件编译栈判空
+GM_LOCAL gm_bool_t cond_compile_top_isempty(cond_compile_t *cc)
 {
-    GM_PUBLIC_PARAM_CHECK(GM_NULL == cc, GM_FALSE);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == cc, GM_FALSE);
 
     return cc->depth == 0;
 }
 
-GM_PUBLIC gm_bool_t cond_compile_current_is_active(cond_compile_t *cc)
+// 判断条件编译栈顶节点当前是否活跃
+GM_LOCAL gm_bool_t cond_compile_is_active(cond_compile_t *cc)
 {
-    GM_PUBLIC_PARAM_CHECK(GM_NULL == cc, GM_TRUE);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == cc, GM_TRUE);
 
     if(GM_NULL ==  cc->top || 0 == cc->depth)
     {
@@ -145,7 +171,7 @@ GM_PUBLIC gm_bool_t cond_compile_current_is_active(cond_compile_t *cc)
     return GM_TRUE;
 }
 
-
+// 压入一个条件编译栈节点
 GM_LOCAL gm_bool_t cond_compile_push_node(line_handler_t *handler,
     cond_compile_t *cc, COND_COMPILE_E type, gm_size_t line, 
     gm_bool_t is_active, gm_bool_t seen_true, gm_bool_t in_else_branch)
@@ -167,7 +193,6 @@ GM_LOCAL gm_bool_t cond_compile_push_node(line_handler_t *handler,
     node->seen_true = seen_true;
     node->in_else_branch = in_else_branch;
 
-
     // 压栈
     node->prev = cc->top;
     cc->top = node;
@@ -176,10 +201,10 @@ GM_LOCAL gm_bool_t cond_compile_push_node(line_handler_t *handler,
     return GM_TRUE;
 }
 
-
-GM_PUBLIC gm_bool_t cond_compile_pop_node(cond_compile_t *cc)
+// 弹出一个条件编译栈节点
+GM_LOCAL gm_bool_t cond_compile_pop_node(cond_compile_t *cc)
 {
-    GM_PUBLIC_PARAM_CHECK(GM_NULL == cc, GM_FALSE);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == cc, GM_FALSE);
 
     if(cc->depth)
     {
@@ -190,27 +215,7 @@ GM_PUBLIC gm_bool_t cond_compile_pop_node(cond_compile_t *cc)
     return GM_TRUE;
 }
 
-
-GM_PUBLIC gm_bool_t cond_compile_is_acitve(cond_compile_t *cc)
-{
-    GM_PUBLIC_PARAM_CHECK(GM_NULL == cc, GM_TRUE);
-
-    if(GM_NULL == cc->top && 0 == cc->depth)
-    {
-        return GM_TRUE;
-    }
-
-    for(cond_compile_node_t *n = cc->top; n; n = n->prev)
-    {
-        if(GM_FALSE == n->is_active)
-        {
-            return GM_FALSE;
-        }
-    }
-
-    return GM_TRUE;
-}
-
+// 条件编译栈初始化
 GM_LOCAL gm_bool_t cond_compile_init(cond_compile_t *cc)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == cc, GM_FALSE);
@@ -221,6 +226,7 @@ GM_LOCAL gm_bool_t cond_compile_init(cond_compile_t *cc)
     return GM_TRUE;
 }
 
+// 释放条件编译栈
 GM_LOCAL gm_bool_t cond_compile_deinit(cond_compile_t *cc)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == cc, GM_FALSE);
@@ -231,133 +237,12 @@ GM_LOCAL gm_bool_t cond_compile_deinit(cond_compile_t *cc)
     return GM_TRUE;
 }
 
-logic_line_t* logical_line_create(gm_size_t capacity)
-{
-    logic_line_t *line = GM_NULL;
-    line = (logic_line_t*)GM_MALLOC(sizeof(logic_line_t));
-    if(GM_NULL == line)
-    {
-        return GM_NULL;
-    }
-
-    GM_MEMSET((gm_void_t*)line, 0, sizeof(logic_line_t));
-
-    line->buff = (gm_char_t*)GM_MALLOC(sizeof(gm_char_t) * capacity);
-    if(GM_NULL == line->buff)
-    {
-        GM_DEBUG(DIR_TAG, "line->buff GM_MALLOC fail\n");
-        GM_FREE(line);
-        return GM_NULL;
-    }
-
-    line->capacity = capacity;
-
-    return line;
-}
-
-gm_bool_t logical_line_destroy(logic_line_t *line)
-{
-    GM_PARAM_CHECK(GM_NULL == line, GM_FALSE);
-
-    GM_FREE(line->buff);
-    GM_FREE(line);
-
-    return GM_TRUE;
-}
-
-gm_bool_t logical_line_buff_realloc(logic_line_t *line)
-{
-    GM_PARAM_CHECK(GM_NULL == line, GM_FALSE);
-
-    gm_char_t *buff = GM_NULL;
-    line->capacity *= 2;
-    buff = (gm_char_t*)GM_REALLOC(line->buff, line->capacity);
-    if(GM_NULL == buff)
-    {
-        GM_DEBUG(DIR_TAG, "buff GM_REALLOC fail\n");
-        return GM_FALSE;
-    }
-
-    line->buff = buff;
-    return GM_TRUE;
-}
-
-
-GM_PUBLIC line_handler_t* line_handler_create(gm_size_t pool_size)
-{
-    gm_bool_t is_ok = GM_FALSE;
-    line_handler_t *handler = GM_NULL;
-
-    do
-    {
-        handler = (line_handler_t*)GM_MALLOC(sizeof(line_handler_t));
-        if(!handler)
-        {
-            GM_DEBUG(DIR_TAG, "handler GM_MALLOC fail\n");
-            break;
-        }
-
-
-        handler->pool = gm_region_create(pool_size);
-        if(!handler->pool)
-        {
-            GM_DEBUG(DIR_TAG, "handler->pool gm_region_create fail\n");
-            is_ok = GM_FALSE;
-            break;
-        }
-
-        is_ok = macro_table_init(&handler->macro_table);
-        if(!is_ok)
-        {
-            GM_DEBUG(DIR_TAG, "handler->macro_table macro_table_init fail\n");
-            break;
-        }
-
-        is_ok = cond_compile_init(&handler->cc);
-        if(!is_ok)
-        {
-            GM_DEBUG(DIR_TAG, "handler->cc cond_compile_init fail\n");
-            break;
-        }
-
-        is_ok = GM_TRUE;
-    }while(0);
-    
-    if(!is_ok)
-    {
-        line_handler_destroy(handler);
-        return GM_NULL;
-    }
-
-    return handler;
-}
-
-
-
-GM_PUBLIC gm_bool_t line_handler_destroy(line_handler_t* handler)
-{
-    GM_PUBLIC_PARAM_CHECK(GM_NULL == handler, GM_FALSE);
-
-    if(handler->pool)
-    {
-        gm_region_destroy(handler->pool);
-    }
-
-    macro_table_deinit(&handler->macro_table);
-    cond_compile_deinit(&handler->cc);
-
-    GM_FREE(handler);
-
-    return GM_TRUE;
-}
-
-
+// 写入结果
 GM_LOCAL gm_bool_t write_string_result(gm_file_buffer_t *fb,
     gm_char_t *buff, gm_int32_t len)
 {
     return gm_file_buffer_write_string(fb, buff, len);
 }
-
 
 // 写入n个换行符
 GM_LOCAL gm_bool_t write_newlines(gm_file_buffer_t *fb, gm_size_t n)
@@ -372,16 +257,13 @@ GM_LOCAL gm_bool_t write_newlines(gm_file_buffer_t *fb, gm_size_t n)
     return GM_TRUE;
 }
 
-
-
 // 识别一个标识符，返回长度
 GM_LOCAL gm_size_t handle_Identify(gm_char_t *buff, gm_size_t size)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == buff, 0);
 
-
     // 识别出标识符前缀
-    if(GM_FALSE == check_is_identify_prefix(buff[0]))
+    if(!check_is_identify_prefix(buff[0]))
     {
         return 0;
     }
@@ -407,7 +289,6 @@ GM_LOCAL gm_bool_t handle_const_expr(gm_char_t *buff, gm_size_t size, gm_bool_t 
     GM_LOCAL_PARAM_CHECK(GM_NULL == buff, GM_FALSE);
     GM_LOCAL_PARAM_CHECK(GM_NULL == value, GM_FALSE);
 
-
     // 最高位是数字0，整型常量语法错误
     if(buff[0] == '0' && size > 1)
     {
@@ -429,7 +310,7 @@ GM_LOCAL gm_bool_t handle_const_expr(gm_char_t *buff, gm_size_t size, gm_bool_t 
     return GM_TRUE;
 }
 
-
+// 处理标识符表达式，通常是宏
 GM_LOCAL gm_bool_t handle_identify_expr(macro_t *macro, gm_char_t *buff,
     gm_size_t size, gm_bool_t *value)
 {
@@ -446,7 +327,6 @@ GM_LOCAL gm_bool_t handle_identify_expr(macro_t *macro, gm_char_t *buff,
     gm_size_t len = handle_Identify(buff, size);
 
     // 从宏表中查看该标识符是否定义
-
     macro_node_t *node = GM_NULL;
     gm_char_t tmp = buff[len];
     buff[len] = 0;
@@ -456,8 +336,6 @@ GM_LOCAL gm_bool_t handle_identify_expr(macro_t *macro, gm_char_t *buff,
 
     return GM_TRUE;
 }
-
-
 
 // 处理嵌套宏展开
 GM_LOCAL gm_bool_t handle_expand_nested_macro(
@@ -474,12 +352,13 @@ GM_LOCAL gm_bool_t handle_expand_nested_macro(
     return GM_TRUE;
 }
 
-
+// 进行宏展开
 GM_LOCAL gm_bool_t handle_expand_macro(line_handler_t *handler,
     logic_line_t *line, gm_file_buffer_t *fb_write)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == handler, GM_FALSE);
     GM_LOCAL_PARAM_CHECK(GM_NULL == line, GM_FALSE);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == fb_write, GM_FALSE);
 
     // 遍历当前行，然后不断识别出一个个标识符，对标识符进行查宏表，进行替换
     // 注意字符串双引号中的标识符不需要进行宏替换
@@ -498,7 +377,7 @@ GM_LOCAL gm_bool_t handle_expand_macro(line_handler_t *handler,
 
 
     // 可以把多余的空格写回源文件
-    if(pos > 0 && cond_compile_is_acitve(&handler->cc))
+    if(pos > 0 && cond_compile_is_active(&handler->cc))
     {
         write_string_result(fb_write, buff, pos);
     }
@@ -580,7 +459,7 @@ GM_LOCAL gm_bool_t handle_expand_macro(line_handler_t *handler,
     return GM_TRUE;
 }
 
-
+// 处理include指令，未实现
 GM_LOCAL gm_bool_t handle_directive_include(line_handler_t *handler,
     logic_line_t *line)
 {
@@ -591,7 +470,6 @@ GM_LOCAL gm_bool_t handle_directive_include(line_handler_t *handler,
 
     return GM_TRUE;
 }
-
 
 // 处理宏定义
 GM_LOCAL gm_bool_t handle_directive_define(line_handler_t *handler,
@@ -604,7 +482,8 @@ GM_LOCAL gm_bool_t handle_directive_define(line_handler_t *handler,
     gm_size_t size = line->size;
     gm_char_t *buff = line->buff;
 
-    if(!cond_compile_is_acitve(&handler->cc))
+    // 不活跃的分支不需要进行宏定义处理
+    if(!cond_compile_is_active(&handler->cc))
     {
         return GM_TRUE;
     }
@@ -668,7 +547,8 @@ GM_LOCAL gm_bool_t handle_directive_undef(line_handler_t *handler,
     gm_size_t size = line->size;
     gm_char_t *buff = line->buff;
 
-    if (!cond_compile_is_acitve(&handler->cc))
+    // 不活跃的分支不需要进行宏处理
+    if (!cond_compile_is_active(&handler->cc))
     {
         return GM_TRUE;
     }
@@ -695,7 +575,7 @@ GM_LOCAL gm_bool_t handle_directive_undef(line_handler_t *handler,
     return GM_TRUE;
 }
 
-
+// 处理ifdef指令
 GM_LOCAL gm_bool_t handle_directive_ifdef(line_handler_t *handler,
     logic_line_t *line)
 {
@@ -708,6 +588,7 @@ GM_LOCAL gm_bool_t handle_directive_ifdef(line_handler_t *handler,
     gm_bool_t value = GM_FALSE;
     gm_bool_t status = GM_FALSE;
 
+    // 检查一下是否为标识符
     status = handle_identify_expr(&handler->macro_table,
         buff + pos, size-pos, &value);
     if(!status)
@@ -718,7 +599,7 @@ GM_LOCAL gm_bool_t handle_directive_ifdef(line_handler_t *handler,
     }
 
     // 当前块活跃且表达式为真，后面代码块才为真
-    status = cond_compile_current_is_active(&handler->cc);
+    status = cond_compile_is_active(&handler->cc);
     gm_bool_t is_active = status && value;
     status = cond_compile_push_node(handler, &handler->cc,
         COND_IFDEF, line->start, is_active, value, GM_FALSE);
@@ -731,7 +612,7 @@ GM_LOCAL gm_bool_t handle_directive_ifdef(line_handler_t *handler,
     return GM_TRUE;
 }
 
-
+// 处理ifndef指令
 GM_LOCAL gm_bool_t handle_directive_ifndef(line_handler_t *handler,
     logic_line_t *line)
 {
@@ -744,6 +625,7 @@ GM_LOCAL gm_bool_t handle_directive_ifndef(line_handler_t *handler,
     gm_bool_t value = GM_FALSE;
     gm_bool_t status = GM_FALSE;
 
+    // 检查一下是否为标识符
     status = handle_identify_expr(&handler->macro_table,
         buff+pos, size-pos, &value);
     if(GM_FALSE == status)
@@ -754,7 +636,7 @@ GM_LOCAL gm_bool_t handle_directive_ifndef(line_handler_t *handler,
     }
 
     // 当前块活跃且表达式为假，后面代码块才为真
-    status = cond_compile_current_is_active(&handler->cc);
+    status = cond_compile_is_active(&handler->cc);
     gm_bool_t is_active = status && (!value);
     status = cond_compile_push_node(handler, &handler->cc,
         COND_IFDEF, line->start, is_active, !value, GM_FALSE);
@@ -767,6 +649,7 @@ GM_LOCAL gm_bool_t handle_directive_ifndef(line_handler_t *handler,
     return GM_TRUE;
 }
 
+// 处理if指令
 GM_LOCAL gm_bool_t handle_directive_if(line_handler_t *handler,
     logic_line_t *line)
 {
@@ -796,9 +679,9 @@ GM_LOCAL gm_bool_t handle_directive_if(line_handler_t *handler,
             line->start);
         return GM_FALSE;
     }
-    
+
     // 当前块活跃且表达式为真，后面代码块才为真
-    status = cond_compile_current_is_active(&handler->cc);
+    status = cond_compile_is_active(&handler->cc);
     gm_bool_t is_active = status && value;
     status = cond_compile_push_node(handler, &handler->cc,
         COND_IF, line->start, is_active, value, GM_FALSE);
@@ -811,6 +694,7 @@ GM_LOCAL gm_bool_t handle_directive_if(line_handler_t *handler,
     return GM_TRUE;
 }
 
+// 处理elif指令
 GM_LOCAL gm_bool_t handle_directive_elif(line_handler_t *handler,
     logic_line_t *line)
 {
@@ -824,6 +708,7 @@ GM_LOCAL gm_bool_t handle_directive_elif(line_handler_t *handler,
         return GM_FALSE;
     }
 
+    // 语法分析
     if (top->type != COND_IF && top->type != COND_IFDEF &&
         top->type != COND_IFNDEF && top->type != COND_ELIF)
     {
@@ -872,13 +757,14 @@ GM_LOCAL gm_bool_t handle_directive_elif(line_handler_t *handler,
     }
 
     // 判断当前代码块分支是否活跃
-    status = cond_compile_current_is_active(&handler->cc);
+    status = cond_compile_is_active(&handler->cc);
     top->is_active = !status && value;
     top->seen_true = value;
 
     return GM_TRUE;
 }
 
+// 处理else指令
 GM_LOCAL gm_bool_t handle_directive_else(line_handler_t *handler,
     logic_line_t *line)
 {
@@ -892,6 +778,7 @@ GM_LOCAL gm_bool_t handle_directive_else(line_handler_t *handler,
         return GM_FALSE;
     }
 
+    // 语法分析
     if (top->type != COND_IF && top->type != COND_IFDEF &&
         top->type != COND_IFNDEF && top->type != COND_ELIF)
     {
@@ -927,15 +814,16 @@ GM_LOCAL gm_bool_t handle_directive_else(line_handler_t *handler,
             line->start);
         return GM_FALSE;
     }
-    
-    gm_bool_t is_active = cond_compile_current_is_active(&handler->cc);
+
+    gm_bool_t is_active = cond_compile_is_active(&handler->cc);
     top->is_active = !is_active;
     top->seen_true = GM_TRUE;
 
     return GM_TRUE;
 }
 
-GM_PUBLIC gm_bool_t handle_directive_endif(line_handler_t *handler,
+// 处理endif指令
+GM_LOCAL gm_bool_t handle_directive_endif(line_handler_t *handler,
     logic_line_t *line)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == handler, GM_FALSE);
@@ -971,11 +859,12 @@ GM_PUBLIC gm_bool_t handle_directive_endif(line_handler_t *handler,
     return GM_TRUE;
 }
 
-
+// 处理预处理指令
 GM_LOCAL gm_bool_t handle_directive(line_handler_t *handler,
     logic_line_t *line)
 {
-    GM_PARAM_CHECK(GM_NULL == ppcs, GM_FALSE);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == handler, GM_FALSE);
+    GM_LOCAL_PARAM_CHECK(GM_NULL == line, GM_FALSE);
 
     gm_size_t len = 0;
     gm_size_t pos = line->pos;
@@ -1009,8 +898,7 @@ GM_LOCAL gm_bool_t handle_directive(line_handler_t *handler,
     return is_success;
 }
 
-
-
+// 行处理器开始执行
 GM_PUBLIC gm_bool_t line_handler_run(line_handler_t *handler,
     logic_line_t *line, gm_file_buffer_t *fb_write)
 {
@@ -1030,7 +918,7 @@ GM_PUBLIC gm_bool_t line_handler_run(line_handler_t *handler,
     // gm_size_t pos = line->pos;
 
     // // 可以把多余的空格写回源文件
-    // if(line->pos > 0 && cond_compile_is_acitve(&handler->cc))
+    // if(line->pos > 0 && cond_compile_is_active(&handler->cc))
     // {
     //     write_string_result(ppcs->fb_write, line->buff, line->pos);
     // }
@@ -1046,7 +934,7 @@ GM_PUBLIC gm_bool_t line_handler_run(line_handler_t *handler,
             return GM_FALSE;
         }
     }
-    else if(cond_compile_is_acitve(&handler->cc))
+    else if(cond_compile_is_active(&handler->cc))
     {
         // 活跃分支中的代码需要进行宏展开
         handle_expand_macro(handler, line, fb_write);
@@ -1054,6 +942,76 @@ GM_PUBLIC gm_bool_t line_handler_run(line_handler_t *handler,
 
     // 为保证行号统一，每行都需要写入换行符
     write_newlines(fb_write, line->end - line->start + 1);
+
+    return GM_TRUE;
+}
+
+// 创建行处理器
+GM_PUBLIC line_handler_t* line_handler_create(gm_size_t pool_size)
+{
+    gm_bool_t is_ok = GM_FALSE;
+    line_handler_t *handler = GM_NULL;
+
+    do
+    {
+        handler = (line_handler_t*)GM_MALLOC(sizeof(line_handler_t));
+        if(!handler)
+        {
+            GM_DEBUG(DIR_TAG, "handler GM_MALLOC fail\n");
+            break;
+        }
+
+        // 创建内存池
+        handler->pool = gm_region_create(pool_size);
+        if(!handler->pool)
+        {
+            GM_DEBUG(DIR_TAG, "handler->pool gm_region_create fail\n");
+            is_ok = GM_FALSE;
+            break;
+        }
+
+        // 初始化宏表
+        is_ok = macro_table_init(&handler->macro_table);
+        if(!is_ok)
+        {
+            GM_DEBUG(DIR_TAG, "handler->macro_table macro_table_init fail\n");
+            break;
+        }
+
+        // 初始化条件编译栈
+        is_ok = cond_compile_init(&handler->cc);
+        if(!is_ok)
+        {
+            GM_DEBUG(DIR_TAG, "handler->cc cond_compile_init fail\n");
+            break;
+        }
+
+        is_ok = GM_TRUE;
+    }while(0);
+    
+    if(!is_ok)
+    {
+        line_handler_destroy(handler);
+        return GM_NULL;
+    }
+
+    return handler;
+}
+
+// 销毁行处理器
+GM_PUBLIC gm_bool_t line_handler_destroy(line_handler_t* handler)
+{
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == handler, GM_FALSE);
+
+    if(handler->pool)
+    {
+        gm_region_destroy(handler->pool);
+    }
+
+    macro_table_deinit(&handler->macro_table);
+    cond_compile_deinit(&handler->cc);
+
+    GM_FREE(handler);
 
     return GM_TRUE;
 }

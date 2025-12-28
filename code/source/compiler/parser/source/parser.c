@@ -1,8 +1,26 @@
-
+/**********************************************************
+ * 文件名称: parser.c
+ * 文件功能: 语法分析的具体实现
+ * 
+ * 【实现概述】
+ * 1. 通过预识别全局语句类型，进行分派，然后在对应的语句类型进行分析
+ * 2. 采用递归下降分析法进行语法分析
+ * 3. 在进行语法分析时，遇到变量，函数等符号信息需要记录到符号表中
+ * 
+ * 【核心算法】
+ * 1. 递归下降分析法
+ * 
+ * 【性能考虑】
+ * 1. 略
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
 
 #include "parser.h"
 
-
+// 声明符定义，用于预识别
 typedef struct Declarator
 {
     gm_char_t* name;            // 声明名称
@@ -15,7 +33,6 @@ typedef struct Declarator
     gm_int8_t array_dis;
     gm_int8_t pointer_dis;
 } Declarator;
-
 
 
 // 类型说明符解析
@@ -79,7 +96,6 @@ GM_LOCAL gm_bool_t try_parse_type_specifier(parser_t *parser)
 
     return status;
 }
-
 
 // ​声明符解析，比如指针，数组，函数
 GM_LOCAL gm_bool_t try_parse_declarator(parser_t *parser, Declarator *d)
@@ -158,7 +174,7 @@ GM_LOCAL gm_bool_t try_parse_declarator(parser_t *parser, Declarator *d)
     return GM_TRUE;
 }
 
-
+// 解析类型说明符和声明符
 GM_LOCAL ast_type_node* parse_type_specifier_and_declarator(parser_t *parser,
     token_t *name_token, gm_bool_t *status)
 {
@@ -334,7 +350,6 @@ GM_LOCAL astnode* parse_term(parser_t *parser)
     return n;
 }
 
-
 // 简单的表达式，识别常量，变量，运算
 GM_LOCAL astnode* parse_expression(parser_t *parser)
 {
@@ -419,7 +434,7 @@ GM_LOCAL astnode* parse_expression(parser_t *parser)
     return expr;
 }
 
-
+// 解析if语句，未完善
 GM_LOCAL astnode* parse_if_stmt(parser_t *parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -430,6 +445,7 @@ GM_LOCAL astnode* parse_if_stmt(parser_t *parser)
     return if_astnode;
 }
 
+// 解析for语句，未完善
 GM_LOCAL astnode* parse_for_stmt(parser_t *parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -439,6 +455,7 @@ GM_LOCAL astnode* parse_for_stmt(parser_t *parser)
     return for_astnode;
 }
 
+// 解析while语句，未完善
 GM_LOCAL astnode* parse_while_stmt(parser_t *parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -448,6 +465,7 @@ GM_LOCAL astnode* parse_while_stmt(parser_t *parser)
     return while_astnode;
 }
 
+// 解析return语句
 GM_LOCAL astnode* parse_return_stmt(parser_t *parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -483,6 +501,7 @@ GM_LOCAL astnode* parse_return_stmt(parser_t *parser)
     return return_stmt_astnode;
 }
 
+// 解析最后的结束语句，未完善
 GM_LOCAL astnode* parse_stmt_eof(parser_t *parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -492,6 +511,7 @@ GM_LOCAL astnode* parse_stmt_eof(parser_t *parser)
     return n;
 }
 
+// 解析typedef语句，未完善
 GM_LOCAL astnode* parse_typedef_stmt(parser_t *parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -511,6 +531,7 @@ GM_LOCAL astnode* parse_type_declaration(parser_t *parser)
     return n;
 }
 
+// 解析变量声明，需完善变量类型的大小识别
 GM_LOCAL astnode* parse_var_declaration(parser_t *parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -568,6 +589,7 @@ GM_LOCAL astnode* parse_var_declaration(parser_t *parser)
     return var_astnode;
 }
 
+// 解析函数参数列表，需完善参数类型的大小识别
 GM_LOCAL astnode* parse_func_param_list(parser_t *parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -631,6 +653,7 @@ GM_LOCAL astnode* parse_func_param_list(parser_t *parser)
     return params;
 }
 
+// 通过块语句的类型解析对应的语句
 GM_LOCAL astnode* parse_stmt_by_type(parser_t *parser, token_t *t)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -673,6 +696,7 @@ GM_LOCAL astnode* parse_stmt_by_type(parser_t *parser, token_t *t)
     return stmt_astnode;
 }
 
+// 解析块语句
 GM_LOCAL astnode* parse_block_stmt(parser_t *parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -806,7 +830,7 @@ GM_LOCAL astnode* parse_func_declare_or_def(parser_t *parser)
     return func_astnode;
 }
 
-
+// 识别全局语句类型
 GM_LOCAL GlobalStmtType indentify_global_stmt_type(parser_t* parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -863,6 +887,7 @@ GM_LOCAL GlobalStmtType indentify_global_stmt_type(parser_t* parser)
     return STMT_UNKNOWN;
 }
 
+// 解析全局语句
 GM_LOCAL astnode *parse_global_stmt_type(parser_t* parser, GlobalStmtType type)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_NULL);
@@ -898,7 +923,7 @@ GM_LOCAL astnode *parse_global_stmt_type(parser_t* parser, GlobalStmtType type)
     return n;
 }
 
-
+// 简单打印结果
 GM_LOCAL gm_bool_t parser_print(parser_t *parser)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == parser, GM_FALSE);
@@ -907,8 +932,7 @@ GM_LOCAL gm_bool_t parser_print(parser_t *parser)
     return GM_TRUE;
 }
 
-
-
+// 创建语法分析上下文
 GM_PUBLIC parser_t* parser_create(gm_char_t *file_name)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == file_name, GM_NULL);
@@ -928,6 +952,7 @@ GM_PUBLIC parser_t* parser_create(gm_char_t *file_name)
     return parser;
 }
 
+// 销毁语法分析上下文
 GM_PUBLIC gm_bool_t parser_destroy(parser_t *parser)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == parser, GM_FALSE);
@@ -939,7 +964,7 @@ GM_PUBLIC gm_bool_t parser_destroy(parser_t *parser)
     return GM_TRUE;
 }
 
-
+// 执行语法分析
 GM_PUBLIC gm_bool_t parser_analysis(parser_t *parser)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == parser, GM_FALSE);

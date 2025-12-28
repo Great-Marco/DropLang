@@ -1,3 +1,22 @@
+/**********************************************************
+ * 文件名称: main.c
+ * 文件功能: DropLang的程序入口
+ * 
+ * 【实现概述】
+ * 1. 略
+ * 
+ * 【核心算法】
+ * 1. 略
+ * 
+ * 【性能考虑】
+ * 1. 略
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
+
+
 #include <stdio.h>
 #include "preprocessor.h"
 #include "gm_error.h"
@@ -13,7 +32,7 @@
 #include "asm_gen.h"
 #include "linker.h"
 
-#define GM_TEST     0
+#define GM_TEST     1
 
 
 #define debug(format, ...)  \
@@ -79,7 +98,7 @@ int start_compile(char *input_name, char *ppcs_name, char *ir_name)
         }
 
         // ir.txt 在输出结果目录
-        ir = ir_init(parser->tree->root, ir_name);
+        ir = ir_create(parser->tree->root, ir_name);
         is_success = ir_generate(ir);
         if(!is_success)
         {
@@ -87,7 +106,7 @@ int start_compile(char *input_name, char *ppcs_name, char *ir_name)
             break;
         }
 
-        reg = register_alloc_init(ir);
+        reg = register_alloc_create(ir);
         is_success = register_alloc_start(reg);
         if(!is_success)
         {

@@ -1,3 +1,22 @@
+/*************************************************************
+ * 文件名称: ast_builder.h
+ * 文件功能: 定义创建抽象语法树节点的公共接口
+ * 
+ * 【模块概述】
+ * 通过提供抽象语法树的节点创建方法，方便语法分析
+ * 
+ * 【使用说明】
+ * 1. 初始化抽象语法树后，可添加语法节点
+ * 
+ * 【注意事项】
+ * 1. 类型节点的共享池的创建顺序需要在内存池创建后
+ * 2. 抽象语法树的销毁应该等到别的编译阶段结束
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
+
 
 #ifndef __AST_BUILDER_H__
 #define __AST_BUILDER_H__
@@ -47,17 +66,18 @@ typedef enum
 // 容器类型枚举(用于ContainerNode)
 typedef enum
 {
-    CONTAINER_PROGRAM,
-    CONTAINER_PARAM_LIST,
-    CONTAINER_BLOCK_STMT,
+    CONTAINER_PROGRAM,      // 程序节点
+    CONTAINER_PARAM_LIST,   // 函数参数列表节点
+    CONTAINER_BLOCK_STMT,   // 块节点
 } CONTAINER_TYPE_E;
 
+// 容器节点定义
 typedef struct container_node
 {
-    ASTNODE_TYPE_E type;
-    CONTAINER_TYPE_E c_type;
-    gm_list_t children;
-    gm_int32_t count;
+    ASTNODE_TYPE_E type;    // ast类型
+    CONTAINER_TYPE_E c_type;// 种类
+    gm_list_t children;     // 子节点链表
+    gm_int32_t count;       // 子节点数量
 } ast_container_node;
 
 /*************************** 其他节点 *********************/
@@ -73,19 +93,21 @@ typedef enum
 // 类型节点枚举 (链式结构)
 typedef enum 
 {
-    TYPE_BASIC,
-    TYPE_POINTER,
-    TYPE_ARRAY,
+    TYPE_BASIC,         // 基础节点，int这些
+    TYPE_POINTER,       // 指针节点
+    TYPE_ARRAY,         // 数组节点
+
+    // 可扩展struct等
+
 } KIND_TYPE_E;
 
 // 类型节点定义, 对应 ASTNODE_TYPE
 typedef struct type_node
 {
     ASTNODE_TYPE_E type;
-    KIND_TYPE_E kind;
+    KIND_TYPE_E kind;       // 节点种类
     gm_size_t type_size;    // 类型大小
-
-    gm_char_t *type_name;
+    gm_char_t *type_name;   // 类型名字 int, int*这些
 
     union type_node_data
     {
@@ -103,6 +125,9 @@ typedef struct type_node
             struct type_node* elem_type;
             gm_int32_t size;
         } array;
+
+        // 可扩展struct等
+
     } data;
 } ast_type_node;
 
@@ -119,20 +144,20 @@ typedef struct identifier_node
 typedef struct var_decl_node
 {
     ASTNODE_TYPE_E type;
-    ast_type_node* var_type;
-    ast_identifier_node* var_name;
-    astnode* init_value;    // 可选
+    ast_type_node* var_type;        // 类型节点
+    ast_identifier_node* var_name;  // 变量名
+    astnode* init_value;            // 初始化表达式，可选
 } ast_var_decl_node;
 
 // 函数声明节点, ASTNODE_FUNCTION_DECL
 typedef struct func_decl_node
 {
     ASTNODE_TYPE_E type;
-    ast_type_node* return_type;
-    ast_identifier_node* func_name;
-    astnode* params;
-    astnode* body;
-    scope* func_scope;
+    ast_type_node* return_type;     // 返回值
+    ast_identifier_node* func_name; // 函数名
+    astnode* params;                // 函数参数列表
+    astnode* body;                  // 函数体
+    scope* func_scope;              // 函数作用域，与符号表相关
 } ast_func_decl_node;
 
 
@@ -141,14 +166,14 @@ typedef struct func_decl_node
 typedef struct return_stmt_node
 {
     ASTNODE_TYPE_E type;
-    astnode *expr;
+    astnode *expr;          // 返回值表达式
 } ast_return_stmt_node;
 
 // if语句节点, 对应 ASTNODE_IF_STMT
 typedef struct if_stmt_node
 {
     ASTNODE_TYPE_E type;
-    astnode* condition;
+    astnode* condition;     // 条件表达式
     astnode* then_branch;
     astnode* else_branch; 
 } ast_if_stmt_node;
@@ -175,19 +200,19 @@ typedef enum
 typedef struct unary_expr_node
 {
     ASTNODE_TYPE_E type;
-    OPERATOR_TYPE_E op;
-    ast_type_node *expr_type;
-    astnode* operand;
+    OPERATOR_TYPE_E op;         // 操作符
+    ast_type_node *expr_type;   // 表达式类型
+    astnode* operand;           // 操作数
 } ast_unary_expr_node;
 
 // 二元表达式节点, 对应 ASTNODE_BINARY_EXPR
 typedef struct binary_expr_node
 {
     ASTNODE_TYPE_E type;
-    OPERATOR_TYPE_E op;
-    ast_type_node *expr_type;
-    astnode* left;
-    astnode* right;
+    OPERATOR_TYPE_E op;         // 操作符
+    ast_type_node *expr_type;   // 表达式类型
+    astnode* left;              // 左操作数
+    astnode* right;             // 右操作数
 } ast_binary_expr_node;
 
 
@@ -195,17 +220,17 @@ typedef struct binary_expr_node
 typedef struct var_ref_node
 {
     ASTNODE_TYPE_E type;
-    ast_identifier_node* var;
-    ast_type_node *expr_type;
+    ast_identifier_node* var;   // 变量节点
+    ast_type_node *expr_type;   // 类型节点
 } ast_var_ref_node;
 
 // 函数调用节点, 对应 ASTNODE_FUNCTION_CALL
 typedef struct func_call_node
 {
     ASTNODE_TYPE_E type;
-    ast_type_node *expr_type;
-    astnode* func;
-    ast_container_node* args;
+    ast_type_node *expr_type;   // 类型节点
+    astnode* func;              // 函数节点
+    ast_container_node* args;   // 函数参数，有点多余
 } ast_func_call_node;
 
 // 数组下标节点, 对应 ASTNODE_ARRAY_SUBSCRIPT
@@ -217,8 +242,9 @@ typedef struct array_subscript_node
     ast_type_node *expr_type;
 } ast_array_subsrcipt_node;
 
-typedef enum {
-    // 字面量类型
+// 字面量类型
+typedef enum
+{
     LITERAL_INT,
     LITERAL_CHAR,
     LITERAL_STRING,
@@ -230,8 +256,8 @@ typedef enum {
 typedef struct literal_expr_node
 {
     ASTNODE_TYPE_E type;
-    LITERAL_TYPE_E literal_type;
-    ast_type_node *expr_type;
+    LITERAL_TYPE_E literal_type;    // 字面量类型
+    ast_type_node *expr_type;       // 类型节点
 
     gm_char_t *text;        // 记录原文
 
@@ -309,7 +335,7 @@ typedef struct ast
     astnode* root;                  // 程序根节点
     gm_region_t *astnode_pool;      // ast节点专用内存池
     gm_string_table_t *string_pool; // 字符串驻留表
-    
+
     // 类型节点池, 必须在astnode_pool初始化后才能使用
     type_pool_t *type_pool;
 } ast_t;

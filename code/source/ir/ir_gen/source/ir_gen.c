@@ -1,3 +1,23 @@
+/**********************************************************
+ * 文件名称: ir_gen.c
+ * 文件功能: 中间代码生成的具体实现
+ * 
+ * 【实现概述】
+ * 1. 通过访问者模式遍历抽象语法树，对每个函数生成中间代码，同时记录
+ * 变量的活跃区间信息，为虚拟寄存器分配做好准备
+ * 2. 每个作用域对应一个基本块
+ * 
+ * 【核心算法】
+ * 1. 访问者模式遍历抽象语法树
+ * 
+ * 【性能考虑】
+ * 1. 指令、函数、临时变量等空间申请采用内存池
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
+
 
 
 #include "ir_gen.h"
@@ -39,6 +59,15 @@ GM_LOCAL ast_visitor_t g_ir_visitor =
 };
 
 
+// 从区域分配器中申请内存
+GM_LOCAL gm_void_t* ir_alloc(ir_context_t *context, gm_size_t size)
+{
+    GM_LOCAL_PARAM_CHECK(GM_NULL == context, GM_NULL);
+
+    return gm_region_alloc(context->ir_pool, size);
+}
+
+// 获取数字的位数
 GM_LOCAL gm_size_t get_number_size(gm_size_t num)
 {
     gm_size_t i = 1;
@@ -50,16 +79,8 @@ GM_LOCAL gm_size_t get_number_size(gm_size_t num)
     return i;
 }
 
-
-GM_LOCAL gm_void_t* ir_alloc(ir_context_t *context, gm_size_t size)
-{
-    GM_LOCAL_PARAM_CHECK(GM_NULL == context, GM_NULL);
-
-    return gm_region_alloc(context->ir_pool, size);
-}
-
-
-GM_LOCAL gm_char_t* create_new_var(ir_context_t *context)
+// 创建新的临时变量
+GM_LOCAL gm_char_t* create_new_temp_var(ir_context_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == context, GM_NULL);
 
@@ -71,6 +92,7 @@ GM_LOCAL gm_char_t* create_new_var(ir_context_t *context)
         return GM_NULL;
     }
 
+    // 用数字编号区分变量名字
     GM_SPRINTF(var, "t%d", context->temp_var_counts);
     var[size+1] = '\0';
     context->temp_var_counts++;
@@ -78,7 +100,7 @@ GM_LOCAL gm_char_t* create_new_var(ir_context_t *context)
     return var;
 }
 
-
+// 创建新的标签
 GM_LOCAL gm_char_t* create_new_label(ir_context_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == context, GM_NULL);
@@ -91,6 +113,7 @@ GM_LOCAL gm_char_t* create_new_label(ir_context_t *context)
         return GM_NULL;
     }
 
+    // 用数字编号区分标签名字
     GM_SPRINTF(label, "L%d", context->temp_label_counts);
     label[size+1] = '\0';
     context->temp_label_counts++;
@@ -98,7 +121,7 @@ GM_LOCAL gm_char_t* create_new_label(ir_context_t *context)
     return label;
 }
 
-
+// 创建变量信息节点
 GM_LOCAL var_info* create_var_info(ir_context_t *context,
     gm_char_t *var_name, gm_size_t var_size, gm_uint32_t first_use)
 {
@@ -122,7 +145,7 @@ GM_LOCAL var_info* create_var_info(ir_context_t *context,
     return var;
 }
 
-
+// 把变量添加到变量表中
 GM_LOCAL gm_bool_t add_var_info(ir_context_t *context, var_info *info)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == context, GM_FALSE);
@@ -136,15 +159,15 @@ GM_LOCAL gm_bool_t add_var_info(ir_context_t *context, var_info *info)
     }
     else
     {
-        // 全局变量
-        ht = context->var_table;
+        // 全局变量，暂时没有实现
+        // ht = context->var_table;
+        return GM_FALSE;
     }
 
     gm_hashtable_put(ht, info->var_name, info);
 
     return GM_TRUE;
 }
-
 
 // 更新变量活跃区间
 GM_LOCAL gm_bool_t update_var_info_range(ir_context_t *context,
@@ -179,7 +202,7 @@ GM_LOCAL gm_bool_t update_var_info_range(ir_context_t *context,
     return GM_TRUE;
 }
 
-
+// 生成中间代码指令
 GM_LOCAL ir_instruction* create_ir_instruction(ir_context_t *context, 
     IR_INSTRUCTION_TYPE type, gm_char_t *dst, gm_char_t *src1,
     gm_char_t *src2, gm_char_t *op_msg)
@@ -199,14 +222,13 @@ GM_LOCAL ir_instruction* create_ir_instruction(ir_context_t *context,
     instr->src1 = src1;
     instr->src2 = src2;
     instr->op_msg = op_msg;
-    // i->var_size = 0;
 
     gm_list_init(&instr->list);
 
     return instr;
 }
 
-
+// 添加中间代码指令
 GM_LOCAL gm_bool_t add_ir_instruction(ir_context_t *context,
     ir_instruction *head, ir_instruction *p)
 {
@@ -216,6 +238,7 @@ GM_LOCAL gm_bool_t add_ir_instruction(ir_context_t *context,
 
     gm_list_insert_tail(&head->list, &p->list);
 
+    // 每个变量都需要更新活跃区间
     if(IR_LABEL != p->type)
     {
         if(p->dst)  update_var_info_range(context, p->dst);
@@ -231,7 +254,7 @@ GM_LOCAL gm_bool_t add_ir_instruction(ir_context_t *context,
     return GM_TRUE;
 }
 
-
+// 创建基本块
 GM_LOCAL ir_baisc_block* create_ir_basic_block(ir_context_t *context,
     gm_char_t *label)
 {
@@ -252,6 +275,7 @@ GM_LOCAL ir_baisc_block* create_ir_basic_block(ir_context_t *context,
     return block;
 }
 
+// 添加基本块
 GM_LOCAL gm_bool_t add_ir_basic_block(ir_context_t *context,
     ir_baisc_block *head, ir_baisc_block *p)
 {
@@ -267,7 +291,7 @@ GM_LOCAL gm_bool_t add_ir_basic_block(ir_context_t *context,
     return GM_TRUE;
 }
 
-
+// 创建函数
 GM_LOCAL ir_function* create_ir_function(ir_context_t *context,
     gm_char_t *func_name)
 {
@@ -290,7 +314,7 @@ GM_LOCAL ir_function* create_ir_function(ir_context_t *context,
     return f;
 }
 
-
+// 添加函数
 GM_LOCAL gm_bool_t add_ir_function(ir_context_t *context,
     ir_function *head, ir_function *p)
 {
@@ -305,7 +329,7 @@ GM_LOCAL gm_bool_t add_ir_function(ir_context_t *context,
     return GM_TRUE;
 }
 
-
+// 创建中间代码模块
 GM_LOCAL ir_moudle* create_ir_moudle(ir_context_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == context, GM_NULL);
@@ -372,7 +396,7 @@ GM_LOCAL gm_bool_t ir_visit_container(ast_container_node* node, gm_void_t *conte
     return is_success;;
 }
 
-
+// 访问类型节点
 GM_LOCAL gm_bool_t ir_visit_type(ast_type_node* node, gm_void_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == node, GM_FALSE);
@@ -381,6 +405,7 @@ GM_LOCAL gm_bool_t ir_visit_type(ast_type_node* node, gm_void_t *context)
     return GM_TRUE;
 }
 
+// 访问标识符节点
 GM_LOCAL gm_bool_t ir_visit_indentifier(ast_identifier_node* node, gm_void_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == node, GM_FALSE);
@@ -389,27 +414,27 @@ GM_LOCAL gm_bool_t ir_visit_indentifier(ast_identifier_node* node, gm_void_t *co
     return GM_TRUE;
 }
 
-
 // 访问变量定义语句
 GM_LOCAL gm_bool_t ir_visit_var_decl(ast_var_decl_node* node, gm_void_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == node, GM_FALSE);
     GM_LOCAL_PARAM_CHECK(GM_NULL == context, GM_FALSE);
 
-    
-    ir_instruction *instr = GM_NULL;
     ir_context_t *ctx = (ir_context_t*)context;
-    var_info *var = GM_NULL;
 
-    var = create_var_info(context, node->var_name->name,
+    var_info *var = create_var_info(context, node->var_name->name,
         node->var_type->type_size, ctx->current_instr_index);
 
-    add_var_info(ctx, var);
+    gm_bool_t is_success = add_var_info(ctx, var);
+    if(!is_success)
+    {
+        GM_DEBUG(IR_TAG, "add_var_info fail\n");
+        return GM_FALSE;
+    }
 
     // 生成栈空间分配指令
-    instr = create_ir_instruction(context, IR_ALLOCA, GM_NULL,
+    ir_instruction *instr = create_ir_instruction(context, IR_ALLOCA, GM_NULL,
         node->var_name->name, GM_NULL, IR_ALLOCA_MSG);
-    // instr->var_size = node->var_type->type_size;
 
     add_ir_instruction(ctx, ctx->current_block->instr ,instr);
 
@@ -488,7 +513,6 @@ GM_LOCAL gm_bool_t ir_visit_func_decl(ast_func_decl_node* node, gm_void_t *conte
     // 生成函数标签指令
     ir_instruction *instr = create_ir_instruction(ctx, IR_LABEL,
         GM_NULL, entry_block->label, GM_NULL, IR_LABEL_MSG);
-    // instr->var_size = node->return_type->type_size;
 
     add_ir_instruction(ctx, ctx->current_block->instr, instr);
 
@@ -572,8 +596,7 @@ GM_LOCAL gm_bool_t ir_visit_if_stmt(ast_if_stmt_node* node, gm_void_t *context)
     return GM_TRUE;
 }
 
-
-// 访问一元表达式
+// 访问一元表达式，未实现
 GM_LOCAL gm_bool_t ir_visit_unary_expr(ast_unary_expr_node* node, gm_void_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == node, GM_FALSE);
@@ -582,7 +605,7 @@ GM_LOCAL gm_bool_t ir_visit_unary_expr(ast_unary_expr_node* node, gm_void_t *con
     return GM_TRUE;
 }
 
-// 访问二元表达式
+// 访问二元表达式，部分实现
 GM_LOCAL gm_bool_t ir_visit_binary_expr(ast_binary_expr_node* node, gm_void_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == node, GM_FALSE);
@@ -651,10 +674,10 @@ GM_LOCAL gm_bool_t ir_visit_binary_expr(ast_binary_expr_node* node, gm_void_t *c
     }
     else
     {
-        gm_char_t *temp_result = create_new_var(ctx);
+        gm_char_t *temp_result = create_new_temp_var(ctx);
         if(!temp_result)
         {
-            GM_DEBUG(IR_TAG, "create_new_var fail\n");
+            GM_DEBUG(IR_TAG, "create_new_temp_var fail\n");
             return GM_FALSE;
         }
 
@@ -665,7 +688,13 @@ GM_LOCAL gm_bool_t ir_visit_binary_expr(ast_binary_expr_node* node, gm_void_t *c
             GM_DEBUG(IR_TAG, "create_var_info fail\n");
             return GM_FALSE;
         }
-        add_var_info(ctx, temp_var);
+
+        is_success = add_var_info(ctx, temp_var);
+        if(!is_success)
+        {
+            GM_DEBUG(IR_TAG, "add_var_info fail\n");
+            return GM_FALSE;
+        }
 
         instr = create_ir_instruction(ctx, IR_BINARY_OP,
             temp_result, left_result, right_result, op_str);
@@ -695,7 +724,7 @@ GM_LOCAL gm_bool_t ir_visit_var_ref(ast_var_ref_node* node, gm_void_t *context)
     return GM_TRUE;
 }
 
-// 访问函数调用节点
+// 访问函数调用节点，未实现
 GM_LOCAL gm_bool_t ir_visit_func_call(ast_func_call_node* node, gm_void_t *context)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == node, GM_FALSE);
@@ -717,6 +746,7 @@ GM_LOCAL gm_bool_t ir_visit_literal_expr(ast_literal_expr_node* node, gm_void_t 
     return GM_TRUE;
 }
 
+// 打印中间代码指令结果
 GM_LOCAL gm_bool_t ir_instruction_print(ir_instruction *instr,
     ir_output_print print, gm_file_buffer_t *fb)
 {
@@ -762,7 +792,6 @@ GM_LOCAL gm_bool_t ir_output_to_screen(gm_file_buffer_t *fb,
     va_end(args);
     return GM_TRUE;
 }
-
 
 // 打印中间代码信息
 GM_PUBLIC gm_bool_t ir_output(ir_context_t *context)
@@ -835,9 +864,8 @@ GM_PUBLIC gm_bool_t ir_output(ir_context_t *context)
     return GM_TRUE;
 }
 
-
 // 初始化中间代码上下文
-GM_PUBLIC ir_context_t* ir_init(astnode *root, gm_char_t *name)
+GM_PUBLIC ir_context_t* ir_create(astnode *root, gm_char_t *name)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == root, GM_NULL);
 

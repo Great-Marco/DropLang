@@ -1,10 +1,26 @@
-
+/**********************************************************
+ * 文件名称: ast_builder.c
+ * 文件功能: 创建抽象语法树节点的具体实现
+ * 
+ * 【实现概述】
+ * 1. 略
+ * 
+ * 【核心算法】
+ * 1. 略
+ * 
+ * 【性能考虑】
+ * 1. 节点的创建采用内存池
+ * 2. 对应类型等大量重复节点，采用共享内存池，只创建一次，提供引用
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
 
 #include "parser.h"
 
-
+// 类型节点内存池
 GM_LOCAL type_pool_t* g_type_pool = GM_NULL;
-
 
 // ast 节点分配专属内存池
 GM_LOCAL gm_void_t* ast_node_alloc(ast_t *ast, gm_size_t size)
@@ -22,7 +38,7 @@ GM_LOCAL gm_uint8_t* ast_string_alloc(ast_t *ast, gm_char_t *string, gm_int32_t 
     return gm_string_table_strdup(ast->string_pool, string, length);
 }
 
-
+// 创建类型节点池
 GM_LOCAL type_pool_t* type_pool_create(ast_t *ast)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == ast, GM_NULL);
@@ -50,6 +66,7 @@ GM_LOCAL type_pool_t* type_pool_create(ast_t *ast)
     return pool;
 }
 
+// 销毁类型节点池
 GM_LOCAL gm_bool_t type_pool_destroy(type_pool_t *pool)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == pool, GM_FALSE);
@@ -60,7 +77,7 @@ GM_LOCAL gm_bool_t type_pool_destroy(type_pool_t *pool)
     return GM_TRUE;
 }
 
-
+// 从类型节点池中创建基础类型节点
 GM_PUBLIC ast_type_node* create_basic_type_node_from_pool(BASIC_TYPE_E basic_type)
 {
     ast_type_node *n = GM_NULL;
@@ -89,7 +106,6 @@ GM_PUBLIC ast_type_node* create_basic_type_node_from_pool(BASIC_TYPE_E basic_typ
 
     return n;
 }
-
 
 // 创建基本的astnode
 GM_PUBLIC astnode* create_astnode(ast_t *ast, ASTNODE_TYPE_E type)
@@ -128,7 +144,7 @@ GM_PUBLIC astnode* create_wrap_astnode(ast_t *ast,
     return n;
 }
 
-
+// 创建容器节点
 GM_PUBLIC astnode* create_container_node(ast_t *ast,
     ASTNODE_TYPE_E ast_type, CONTAINER_TYPE_E c_type)
 {
@@ -159,7 +175,7 @@ GM_PUBLIC astnode* create_container_node(ast_t *ast,
     return n;
 }
 
-
+// 容器节点添加子节点
 GM_PUBLIC gm_bool_t container_add_child(astnode* container, astnode* child)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == child, GM_FALSE);
@@ -180,6 +196,7 @@ GM_PUBLIC gm_bool_t container_add_child(astnode* container, astnode* child)
     return GM_TRUE;
 }
 
+// 获取容器节点的子节点个数
 GM_PUBLIC gm_int32_t container_get_child_count(astnode* container)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == container, -1);
@@ -194,7 +211,7 @@ GM_PUBLIC gm_int32_t container_get_child_count(astnode* container)
     return container->data.container->count;
 }
 
-
+// 创建源程序节点，通常是根节点
 GM_PUBLIC astnode* create_program_node(ast_t *ast)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
@@ -202,6 +219,7 @@ GM_PUBLIC astnode* create_program_node(ast_t *ast)
     return create_container_node(ast, ASTNODE_PROGRAM, CONTAINER_PROGRAM);
 }
 
+// 创建参数列表节点
 GM_PUBLIC astnode* create_param_list_node(ast_t *ast)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
@@ -209,6 +227,7 @@ GM_PUBLIC astnode* create_param_list_node(ast_t *ast)
     return create_container_node(ast, ASTNODE_PARAM_LIST, CONTAINER_PARAM_LIST);
 }
 
+// 创建块节点
 GM_PUBLIC astnode* create_block_stmt_node(ast_t *ast)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_NULL);
@@ -216,6 +235,7 @@ GM_PUBLIC astnode* create_block_stmt_node(ast_t *ast)
     return create_container_node(ast, ASTNODE_BLOCK_STMT, CONTAINER_BLOCK_STMT);
 }
 
+// 创建基本类型节点
 GM_PUBLIC ast_type_node* create_basic_type_node(ast_t *ast,
     BASIC_TYPE_E basic_type, gm_char_t *type_name)
 {
@@ -254,6 +274,7 @@ GM_PUBLIC ast_type_node* create_basic_type_node(ast_t *ast,
     return n;
 }
 
+// 创建指针类型节点
 GM_PUBLIC ast_type_node* create_pointer_type_node(ast_t *ast,
     ast_type_node* base_type)
 {
@@ -291,6 +312,7 @@ GM_PUBLIC ast_type_node* create_pointer_type_node(ast_t *ast,
     return n;
 }
 
+// 创建数组类型节点
 GM_PUBLIC ast_type_node* create_array_type_node(ast_t *ast,
     ast_type_node* elem_type, gm_int32_t size)
 {
@@ -327,6 +349,7 @@ GM_PUBLIC ast_type_node* create_array_type_node(ast_t *ast,
     return n;
 }
 
+// 创建标识符节点
 GM_PUBLIC ast_identifier_node* create_ast_identifier_node(ast_t *ast,
     gm_char_t* name)
 {
@@ -347,7 +370,7 @@ GM_PUBLIC ast_identifier_node* create_ast_identifier_node(ast_t *ast,
     return n;
 }
 
-
+// 创建变量定义节点
 GM_PUBLIC ast_var_decl_node* create_ast_var_decl_node(ast_t *ast,
     ast_type_node* var_type, ast_identifier_node* var_name, astnode* init_value)
 {
@@ -371,6 +394,7 @@ GM_PUBLIC ast_var_decl_node* create_ast_var_decl_node(ast_t *ast,
     return n;
 }
 
+// 创建函数定义节点
 GM_PUBLIC ast_func_decl_node* create_ast_func_decl_node(ast_t *ast,
     ast_type_node* return_type, ast_identifier_node* func_name,
     astnode* params, astnode* body, scope *func_scope)
@@ -399,7 +423,7 @@ GM_PUBLIC ast_func_decl_node* create_ast_func_decl_node(ast_t *ast,
     return n;
 }
 
-
+// 创建return语句节点
 GM_PUBLIC ast_return_stmt_node* create_ast_return_stmt_node(ast_t *ast,
     astnode *expr)
 {
@@ -419,7 +443,7 @@ GM_PUBLIC ast_return_stmt_node* create_ast_return_stmt_node(ast_t *ast,
     return n;
 }
 
-
+// 创建一元表达式节点
 GM_PUBLIC ast_unary_expr_node* create_ast_unary_expr_node(ast_t *ast,
     OPERATOR_TYPE_E op, astnode* operand)
 {
@@ -442,6 +466,7 @@ GM_PUBLIC ast_unary_expr_node* create_ast_unary_expr_node(ast_t *ast,
     return n;
 }
 
+// 创建二元表达式节点
 GM_PUBLIC ast_binary_expr_node* create_ast_binary_expr_node(ast_t *ast,
     OPERATOR_TYPE_E op, astnode* left, astnode* right)
 {
@@ -466,7 +491,7 @@ GM_PUBLIC ast_binary_expr_node* create_ast_binary_expr_node(ast_t *ast,
     return n;
 }
 
-
+// 创建变量引用节点
 GM_PUBLIC ast_var_ref_node* create_ast_var_ref_node(ast_t *ast,
     ast_identifier_node* var)
 {
@@ -488,6 +513,7 @@ GM_PUBLIC ast_var_ref_node* create_ast_var_ref_node(ast_t *ast,
     return n;
 }
 
+// 创建函数调用节点
 GM_PUBLIC ast_func_call_node* create_ast_func_call_node(ast_t *ast,
     astnode* func, ast_container_node* args)
 {
@@ -511,7 +537,7 @@ GM_PUBLIC ast_func_call_node* create_ast_func_call_node(ast_t *ast,
     return n;
 }
 
-
+// 创建数组下标节点
 GM_PUBLIC ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
     ast_t *ast, astnode* array, astnode* index)
 {
@@ -535,6 +561,7 @@ GM_PUBLIC ast_array_subsrcipt_node* create_ast_array_subsrcipt_node(
     return n;
 }
 
+// 创建字符常量节点
 GM_PUBLIC ast_literal_expr_node* create_literal_char_val(ast_t *ast,
     gm_char_t char_val, gm_char_t *text)
 {
@@ -558,6 +585,7 @@ GM_PUBLIC ast_literal_expr_node* create_literal_char_val(ast_t *ast,
     return n;
 }
 
+// 创建字符串节点
 GM_PUBLIC ast_literal_expr_node* create_literal_string_val(ast_t *ast,
     gm_char_t* string_val, gm_char_t *text)
 {
@@ -581,6 +609,7 @@ GM_PUBLIC ast_literal_expr_node* create_literal_string_val(ast_t *ast,
     return n;
 }
 
+// 创建整型节点
 GM_PUBLIC ast_literal_expr_node* create_literal_int_val(ast_t *ast,
     gm_int32_t int_val, gm_char_t *text)
 {
@@ -604,6 +633,7 @@ GM_PUBLIC ast_literal_expr_node* create_literal_int_val(ast_t *ast,
     return n;
 }
 
+// 创建浮点数节点
 GM_PUBLIC ast_literal_expr_node* create_literal_double_val(ast_t *ast,
     gm_double_t double_val, gm_char_t *text)
 {
@@ -627,7 +657,7 @@ GM_PUBLIC ast_literal_expr_node* create_literal_double_val(ast_t *ast,
     return n;
 }
 
-
+// 创建抽象语法树
 GM_PUBLIC ast_t* ast_create(gm_void_t)
 {
     ast_t *ast = GM_NULL;
@@ -673,6 +703,7 @@ GM_PUBLIC ast_t* ast_create(gm_void_t)
     return ast;
 }
 
+// 销毁抽象语法树
 GM_PUBLIC gm_bool_t ast_destroy(ast_t *ast)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == ast, GM_FALSE);
@@ -685,6 +716,7 @@ GM_PUBLIC gm_bool_t ast_destroy(ast_t *ast)
     return GM_TRUE;
 }
 
+// 获取指针大小
 GM_PUBLIC gm_size_t get_pointer_size(gm_size_t system_32_or_64)
 {
     // 32/8或者 64/8

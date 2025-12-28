@@ -1,7 +1,24 @@
+/*************************************************************
+ * 文件名称: register_alloc.h
+ * 文件功能: 定义虚拟寄存器分配的公共接口
+ * 
+ * 【模块概述】
+ * 1. 通过抽象出一层虚拟寄存器分配，解耦出x86和arm等架构的寄存器分配
+ * 
+ * 【使用说明】
+ * 1. 使用register_alloc_create() 初始化
+ * 2. 使用register_alloc_start() 进行开始分配
+ * 3. register_alloc_destroy() 销毁
+ * 
+ * 【注意事项】
+ * 1. 目前分配算法使用图的着色算法，可以考虑扩展线性扫描
+ * 2. 目前只实现局部变量和临时变量的寄存器分配，参数变量等为未实现
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
 
-
-// 寄存器分配算法，主要有图的着色算法和线性扫描算法
-// 这里采用图的着色算法
 #ifndef __REGISTER_ALLOC_H__
 #define __REGISTER_ALLOC_H__
 
@@ -11,7 +28,6 @@
 #define REG_TAG    "register"
 
 
-/*********************** 虚拟寄存器集 ***********************/
 // 枚举虚拟寄存器集
 typedef enum
 {
@@ -59,28 +75,26 @@ typedef enum
 // 虚拟寄存器集
 typedef struct virtual_reg_set
 {
-    VIRTUAL_REGISTER_E num;
-    gm_char_t *name;
+    VIRTUAL_REGISTER_E num;     // 编号
+    gm_char_t *name;            // 名字
 } virtual_reg_set_t;
 
 // 寄存器分配的上下文
 typedef struct register_alloc
 {
     ir_context_t *ir;               // IR指令序列
-    graph_color_t *gc;
+    graph_color_t *gc;              // 图的着色算法结构体
 
-    // 架构无关的抽象
     gm_size_t num_gen_regs;         // 可分配通用寄存器数量
     gm_size_t num_arg_regs;         // 可分配参数寄存器数量
 
-    virtual_reg_set_t *sets;          // 全部寄存器的名字
+    virtual_reg_set_t *sets;        // 全部寄存器的名字
 
 } register_alloc_t;
 
 
 
-
-GM_PUBLIC register_alloc_t* register_alloc_init(ir_context_t *ir);
+GM_PUBLIC register_alloc_t* register_alloc_create(ir_context_t *ir);
 GM_PUBLIC gm_bool_t register_alloc_destroy(register_alloc_t *ra);
 GM_PUBLIC gm_bool_t register_alloc_apply_ir(register_alloc_t *ra);
 GM_PUBLIC gm_bool_t register_alloc_start(register_alloc_t *ra);

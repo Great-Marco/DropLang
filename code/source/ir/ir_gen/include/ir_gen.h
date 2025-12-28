@@ -1,3 +1,24 @@
+/*************************************************************
+ * 文件名称: ir_gen.h
+ * 文件功能: 定义中间代码生成的公共接口
+ * 
+ * 【模块概述】
+ * 通过遍历经过语义分析的抽象语法树，生成对应的中间代码
+ * 
+ * 【使用说明】
+ * 1. 使用ir_create() 初始化
+ * 2. 使用ir_generate() 执行中间代码生成
+ * 3. 使用ir_destroy() 销毁
+ * 
+ * 【注意事项】
+ * 1. 全局变量的中间代码为未实现
+ * 2. 部分中间代码指令未实现
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月27日
+ * 版本: v1.0
+ ***********************************************************/
+
 #ifndef __IR_GEN_H__
 #define __IR_GEN_H__
 
@@ -54,32 +75,22 @@ typedef enum
 // 变量
 typedef struct var_info
 {
-    gm_char_t *var_name;
-    gm_uint32_t first_use;
-    gm_uint32_t last_use;
-    gm_size_t var_size;
-    gm_bool_t is_tmp;
+    gm_char_t *var_name;        // 变量名
+    gm_uint32_t first_use;      // 第一次使用的行号
+    gm_uint32_t last_use;       // 最后一次使用的行号
+    gm_size_t var_size;         // 变量的大小
+    gm_bool_t is_tmp;           // 是否是自动创建的临时变量
 } var_info;
-
-
-// 函数级别的变量信息表
-// typedef struct var_list
-// {
-//     gm_hashtable_t *var_table;      // 存储var_info
-//     gm_list_t list;
-//     gm_size_t var_count;
-// } var_list;
 
 
 // 指令
 typedef struct ir_instruction
 {
-    IR_INSTRUCTION_TYPE type;
-    gm_char_t *dst;         // 可选
-    gm_char_t *src1;        // 
-    gm_char_t *src2;        // 可选
-    gm_char_t *op_msg;
-    // gm_size_t var_size;     // 变量大小专用
+    IR_INSTRUCTION_TYPE type;   // 指令类型
+    gm_char_t *dst;             // 操作结果
+    gm_char_t *src1;            // 源操作数1
+    gm_char_t *src2;            // 源操作数2
+    gm_char_t *op_msg;          // 运算符
     gm_list_t list;
 } ir_instruction;
 
@@ -87,9 +98,9 @@ typedef struct ir_instruction
 // 基本块
 typedef struct ir_baisc_block
 {
-    gm_char_t *label;
-    ir_instruction *instr;
-    gm_size_t local_instr_counts;
+    gm_char_t *label;               // 标签名
+    ir_instruction *instr;          // 指令链表
+    gm_size_t local_instr_counts;   // 指令数量
     gm_list_t list;
 } ir_baisc_block;
 
@@ -97,29 +108,30 @@ typedef struct ir_baisc_block
 // 函数集
 typedef struct ir_function
 {
-    gm_char_t *func_name;
+    gm_char_t *func_name;           // 函数名
 
-    ir_baisc_block *entry_block;
-    ir_baisc_block *exit_block;
-    gm_size_t local_instr_counts;
-    gm_size_t local_block_counts;
-    gm_size_t local_var_counts;
+    ir_baisc_block *entry_block;    // 入口块
+    ir_baisc_block *exit_block;     // 出口块
+    gm_size_t local_instr_counts;   // 指令数量
+    gm_size_t local_block_counts;   // 块数量
+    gm_size_t local_var_counts;     // 变量数量
 
-    scope *func_scope;
-    gm_hashtable_t *var_table;
+    scope *func_scope;              // 函数作用域
+    gm_hashtable_t *var_table;      // 变量表
 
     gm_list_t list;
 } ir_function;
 
+
 // 整个中间代码指令集信息
 typedef struct ir_moudle
 {
-    ir_function *func;                  // 函数链
+    ir_function *func;              // 函数链
 
-    gm_size_t all_func_counts;          // 函数数量统计
-    gm_size_t all_block_counts;         // 基本块数量统计
-    gm_size_t all_instr_counts;         // 指令数量统计
-    gm_size_t gloabl_var_counts;        // 全局变量统计
+    gm_size_t all_func_counts;      // 函数数量统计
+    gm_size_t all_block_counts;     // 基本块数量统计
+    gm_size_t all_instr_counts;     // 指令数量统计
+    gm_size_t gloabl_var_counts;    // 全局变量统计
 
 } ir_moudle;
 
@@ -132,7 +144,7 @@ typedef struct ir_context
     gm_region_t *ir_pool;           // 内存池
     gm_char_t *output_file_name;    // 输出的文件名
 
-    ir_moudle *moudle;
+    ir_moudle *moudle;              // 中间代码模块
 
     gm_char_t *current_result;      // 当前结果
     ir_baisc_block *current_block;  // 当前基本块
@@ -147,7 +159,7 @@ typedef struct ir_context
 } ir_context_t;
 
 
-GM_PUBLIC ir_context_t* ir_init(astnode *root, gm_char_t *name);
+GM_PUBLIC ir_context_t* ir_create(astnode *root, gm_char_t *name);
 GM_PUBLIC gm_bool_t ir_generate(ir_context_t *context);
 GM_PUBLIC gm_bool_t ir_destroy(ir_context_t *context);
 

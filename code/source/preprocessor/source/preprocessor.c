@@ -1,23 +1,37 @@
+/**********************************************************
+ * 文件名称: preprocessor.c
+ * 文件功能: 预处理阶段的具体实现
+ * 
+ * 【实现概述】
+ * 1. 略
+ * 
+ * 【核心算法】
+ * 1. 把源程序中的字符读到缓冲区中
+ * 2. 从缓冲区中，读取一个逻辑行，处理注释和续行符
+ * 3. 把处理好的逻辑行送入行处理器，得到一个处理好的行
+ * 4. 循环直到所有的行都处理完
+ * 
+ * 【性能考虑】
+ * 1. 源程序的读取采用缓冲区
+ * 2. 每一行的处理结果写入采用文件缓冲区
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
+
 
 // 执行整个预处理过程
 #include "preprocessor.h"
 
-GM_LOCAL ppcs_context_t *g_ppcs_context = GM_NULL;
 
-// 1、每行中第一个有效字符是预处理关键字时就需要做条件编译，宏定义
-// 2、如果不是，那就不需要做，同时每行都要做宏展开
-// 3、如果遇到注释符号//，那么直接跳过该行后续字符识别和处理
-// 4、做宏展开时，遇到字符串类型，以双引号开头的跳过，直到遇到双引号，才继续识别
-// 5、具体提取词法时，从每行中逐次提取一个单词，单词种类分常数，标识符，字符串和标点符号
-
-
+// 创建文件读缓冲区
 GM_LOCAL file_read_buff_t* file_read_buff_create(gm_char_t *name,
     gm_size_t buff_size)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == name, GM_NULL);
 
     file_read_buff_t *fb_read = GM_NULL;
-
     fb_read = (file_read_buff_t*)GM_MALLOC(sizeof(file_read_buff_t));
     if(GM_NULL == fb_read)
     {
@@ -41,6 +55,7 @@ GM_LOCAL file_read_buff_t* file_read_buff_create(gm_char_t *name,
     return fb_read;
 }
 
+// 打开文件读缓冲区
 GM_LOCAL gm_bool_t file_read_buff_open(file_read_buff_t *fb_read)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == fb_read, GM_FALSE);
@@ -62,6 +77,7 @@ GM_LOCAL gm_bool_t file_read_buff_open(file_read_buff_t *fb_read)
     return GM_TRUE;
 }
 
+// 关闭文件读缓冲区
 GM_LOCAL gm_bool_t file_read_buff_close(file_read_buff_t *fb_read)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == fb_read, GM_FALSE);
@@ -75,7 +91,7 @@ GM_LOCAL gm_bool_t file_read_buff_close(file_read_buff_t *fb_read)
     return GM_FALSE;
 }
 
-
+// 填充文件读缓冲区
 GM_LOCAL gm_bool_t file_read_buff_fill(file_read_buff_t *fb_read)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == fb_read, GM_FALSE);
@@ -85,6 +101,7 @@ GM_LOCAL gm_bool_t file_read_buff_fill(file_read_buff_t *fb_read)
         return GM_FALSE;
     }
 
+    // 不考虑先清空缓冲区后再读
     gm_size_t read_bytes = 0;
     read_bytes = fread(fb_read->buff, sizeof(gm_char_t),fb_read->capacity, fb_read->handle);
     if(read_bytes == 0)
@@ -99,7 +116,7 @@ GM_LOCAL gm_bool_t file_read_buff_fill(file_read_buff_t *fb_read)
     return GM_TRUE;
 }
 
-
+// 销毁文件读缓冲区
 GM_LOCAL gm_bool_t file_read_buff_destroy(file_read_buff_t *fb_read)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == fb_read, GM_FALSE);
@@ -112,17 +129,18 @@ GM_LOCAL gm_bool_t file_read_buff_destroy(file_read_buff_t *fb_read)
     return GM_TRUE;
 }
 
-
-
+// 获取下一个字符，前进
 GM_LOCAL gm_char_t get_next_char(file_read_buff_t *fb_read)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == fb_read, EOF);
 
+    // 读缓冲区用完了，需要重新填充
     if(fb_read->pos >= fb_read->size)
     {
         file_read_buff_fill(fb_read);
     }
 
+    // 填充后还是用完了，说明全部读取完了
     if(fb_read->pos >= fb_read->size)
     {
         return EOF;
@@ -131,16 +149,18 @@ GM_LOCAL gm_char_t get_next_char(file_read_buff_t *fb_read)
     return fb_read->buff[fb_read->pos++];
 }
 
-
+// 预读一个字符，不前进
 GM_LOCAL gm_char_t peek_char(file_read_buff_t *fb_read)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == fb_read, EOF);
 
+    // 读缓冲区用完了，需要重新填充
     if(fb_read->pos >= fb_read->size)
     {
         file_read_buff_fill(fb_read);
     }
 
+    // 填充后还是用完了，说明全部读取完了
     if(fb_read->pos >= fb_read->size)
     {
         return EOF;
@@ -149,7 +169,7 @@ GM_LOCAL gm_char_t peek_char(file_read_buff_t *fb_read)
     return fb_read->buff[fb_read->pos];
 }
 
-
+// 处理续行符
 GM_LOCAL gm_bool_t handle_line_continuation(ppcs_context_t *ppcs, gm_char_t ch)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == ppcs, GM_FALSE);
@@ -157,7 +177,7 @@ GM_LOCAL gm_bool_t handle_line_continuation(ppcs_context_t *ppcs, gm_char_t ch)
     if(ch == '\\' && !ppcs->state.in_comment
         && !ppcs->state.in_char && !ppcs->state.in_string)
     {
-        get_next_char(ppcs->fb_read); // 消耗换行符
+        get_next_char(ppcs->fb_read); // 消耗续行符
 
         ppcs->state.in_continuation = GM_TRUE;
         return GM_TRUE;
@@ -166,7 +186,7 @@ GM_LOCAL gm_bool_t handle_line_continuation(ppcs_context_t *ppcs, gm_char_t ch)
     return GM_FALSE;
 }
 
-
+// 处理注释
 GM_LOCAL gm_bool_t handle_comment(ppcs_context_t *ppcs,
     gm_char_t ch, gm_char_t *output)
 {
@@ -229,7 +249,6 @@ GM_LOCAL gm_bool_t handle_comment(ppcs_context_t *ppcs,
     return GM_FALSE;        // 不是注释
 }
 
-
 // 更新字符串/字符状态
 GM_LOCAL gm_bool_t update_context_state(line_state_t *state, gm_char_t ch)
 {
@@ -237,10 +256,12 @@ GM_LOCAL gm_bool_t update_context_state(line_state_t *state, gm_char_t ch)
 
     if (!state->in_comment)
     {
+        // 处理字符串状态
         if (ch == '"' && !state->in_char)
         {
             state->in_string = !state->in_string;
         }
+        // 处理字符状态
         else if (ch == '\'' && !state->in_string)
         {
             state->in_char = !state->in_char;
@@ -250,8 +271,7 @@ GM_LOCAL gm_bool_t update_context_state(line_state_t *state, gm_char_t ch)
     return GM_TRUE;
 }
 
-
-
+// 重置行的状态
 GM_LOCAL gm_bool_t line_state_reset(line_state_t *state)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == state, GM_FALSE);
@@ -261,7 +281,7 @@ GM_LOCAL gm_bool_t line_state_reset(line_state_t *state)
     return GM_TRUE;
 }
 
-
+// 获取一个逻辑行
 GM_LOCAL gm_bool_t ppcs_get_next_line(ppcs_context_t *ppcs)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == ppcs, GM_FALSE);
@@ -287,6 +307,7 @@ GM_LOCAL gm_bool_t ppcs_get_next_line(ppcs_context_t *ppcs)
 
     while(!line_complete)
     {
+        // 获取下一个字符
         ch = get_next_char(ppcs->fb_read);
 
         if(ch == EOF)
@@ -322,7 +343,6 @@ GM_LOCAL gm_bool_t ppcs_get_next_line(ppcs_context_t *ppcs)
         if(ch == '\n')
         {
             ppcs->line->end++;
-
             if(ppcs->state.in_continuation)
             {
                 ppcs->state.in_continuation = GM_FALSE;
@@ -372,17 +392,14 @@ GM_LOCAL gm_bool_t ppcs_get_next_line(ppcs_context_t *ppcs)
         ppcs->line->buff[--line_buff_pos] = '\0';
     }
 
-    // 确保行缓冲区以换行符结尾
-    // ppcs->line->buff[line_buff_pos] = '\n';
+    // 确保行缓冲区以结束符结尾
     ppcs->line->buff[line_buff_pos] = 0;
     ppcs->line->size = line_buff_pos;
 
     return GM_TRUE;
 }
 
-
-
-
+// 进行预处理解析
 GM_LOCAL gm_bool_t ppcs_parse(ppcs_context_t *ppcs)
 {
     GM_LOCAL_PARAM_CHECK(GM_NULL == ppcs, GM_FALSE);
@@ -410,6 +427,7 @@ GM_LOCAL gm_bool_t ppcs_parse(ppcs_context_t *ppcs)
             break;
         }
 
+        // 判断是否全部处理完
         if (ppcs->fb_read->reach_eof)
         {
             break;
@@ -419,9 +437,7 @@ GM_LOCAL gm_bool_t ppcs_parse(ppcs_context_t *ppcs)
     return is_success;
 }
 
-
-
-// 预处理开始
+// 预处理开始入口
 GM_PUBLIC gm_bool_t ppcs_start(ppcs_context_t *ppcs)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == ppcs, GM_FALSE);
@@ -444,7 +460,6 @@ GM_PUBLIC gm_bool_t ppcs_start(ppcs_context_t *ppcs)
     return is_success;
 }
 
-
 // 预处理上下文初始化
 GM_PUBLIC ppcs_context_t* ppcs_create(gm_char_t *input_name,
     gm_char_t *output_name, gm_size_t size)
@@ -453,7 +468,6 @@ GM_PUBLIC ppcs_context_t* ppcs_create(gm_char_t *input_name,
     GM_PUBLIC_PARAM_CHECK(GM_NULL == output_name, GM_NULL);
 
     gm_bool_t is_ok = GM_FALSE;
-
     ppcs_context_t *ppcs = GM_NULL;
 
     do
@@ -466,7 +480,8 @@ GM_PUBLIC ppcs_context_t* ppcs_create(gm_char_t *input_name,
         }
 
         GM_MEMSET((gm_void_t*)ppcs, 0, sizeof(ppcs_context_t));
-    
+
+        // 创建文件读缓冲区
         ppcs->input_name = input_name;
         ppcs->fb_read = file_read_buff_create(input_name, FILE_BUFF_SIZE);
         if(GM_NULL == ppcs->fb_read)
@@ -475,6 +490,7 @@ GM_PUBLIC ppcs_context_t* ppcs_create(gm_char_t *input_name,
             break;
         }
 
+        // 创建文件写缓冲区
         ppcs->output_name = output_name;
         ppcs->fb_write = gm_file_buffer_create(output_name,
             FILE_WRITE_ONLY, FILE_BUFF_SIZE);
@@ -484,6 +500,7 @@ GM_PUBLIC ppcs_context_t* ppcs_create(gm_char_t *input_name,
             break;
         }
 
+        // 创建逻辑行
         ppcs->line = logic_line_create(FILE_BUFF_SIZE);
         if(!ppcs->line)
         {
@@ -491,6 +508,7 @@ GM_PUBLIC ppcs_context_t* ppcs_create(gm_char_t *input_name,
             break;
         }
 
+        // 创建行处理器
         ppcs->handler = line_handler_create(REGION_SIZE);
         if(!ppcs->handler)
         {

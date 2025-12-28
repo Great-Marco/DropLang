@@ -1,11 +1,27 @@
-
+/**********************************************************
+ * 文件名称: gm_hashtable.c
+ * 文件功能: 哈希表和其迭代器的具体实现
+ * 
+ * 【实现概述】
+ * 1. 对应传入的字符串，通过计算其哈希值后，存放到对应的数组中
+ * 
+ * 【核心算法】
+ * 1. 看对应的注释
+ * 
+ * 【性能考虑】
+ * 1. 哈希节点的空间采用内存池进行分配
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
 
 #include "gm_hashtable.h"
 
 // 简单字符串哈希函数
 GM_LOCAL gm_uint32_t string_hash(gm_char_t *key)
 {
-    GM_PARAM_CHECK(GM_NULL == key, 0);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == key, 0);
 
     gm_uint32_t hash = 5381;
     gm_int32_t c;
@@ -21,7 +37,7 @@ GM_LOCAL gm_uint32_t string_hash(gm_char_t *key)
 // 在哈希表中添加一条数据
 GM_PUBLIC gm_bool_t gm_hashtable_put(gm_hashtable_t *ht, gm_char_t *key, gm_void_t *value)
 {
-    GM_PARAM_CHECK(GM_NULL == ht, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ht, GM_FALSE);
 
     gm_uint32_t hash = string_hash(key) % ht->bucket_size;
     hash_entry_t *entry = ht->buckets[hash];
@@ -56,8 +72,8 @@ GM_PUBLIC gm_bool_t gm_hashtable_put(gm_hashtable_t *ht, gm_char_t *key, gm_void
 // 从哈希表中获取对应的数据
 GM_PUBLIC gm_bool_t gm_hashtable_get(gm_hashtable_t *ht, gm_char_t *key, gm_void_t **value)
 {
-    GM_PARAM_CHECK(GM_NULL == ht, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == value, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ht, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == value, GM_FALSE);
 
     gm_uint32_t hash = string_hash(key) % ht->bucket_size;
     hash_entry_t *entry = ht->buckets[hash];
@@ -77,7 +93,7 @@ GM_PUBLIC gm_bool_t gm_hashtable_get(gm_hashtable_t *ht, gm_char_t *key, gm_void
 // 从哈希表中移除对应的数据
 GM_PUBLIC gm_bool_t gm_hashtable_remove(gm_hashtable_t *ht, gm_char_t *key)
 {
-    GM_PARAM_CHECK(GM_NULL == ht, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ht, GM_FALSE);
     gm_uint32_t hash = string_hash(key) % ht->bucket_size;
     hash_entry_t *entry = ht->buckets[hash];
     hash_entry_t *prev = GM_NULL;
@@ -145,7 +161,7 @@ GM_PUBLIC gm_hashtable_t* gm_hashtable_create(gm_size_t bucket_size, gm_size_t p
 // 销毁哈希表
 GM_PUBLIC gm_bool_t gm_hashtable_destroy(gm_hashtable_t *ht)
 {
-    GM_PARAM_CHECK(GM_NULL == ht, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ht, GM_FALSE);
 
     gm_region_destroy(ht->pool);
     GM_FREE(ht->buckets);
@@ -158,7 +174,7 @@ GM_PUBLIC gm_bool_t gm_hashtable_destroy(gm_hashtable_t *ht)
 
 GM_PUBLIC gm_hashtable_iterator_t* gm_hashtable_iterator_create(gm_hashtable_t *ht)
 {
-    GM_PARAM_CHECK(GM_NULL == ht, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == ht, GM_NULL);
 
     gm_hashtable_iterator_t *it = GM_NULL;
     it = (gm_hashtable_iterator_t*)GM_MALLOC(sizeof(gm_hashtable_iterator_t));
@@ -190,9 +206,9 @@ GM_PUBLIC gm_hashtable_iterator_t* gm_hashtable_iterator_create(gm_hashtable_t *
 GM_PUBLIC gm_bool_t gm_hashtable_iterator_next(gm_hashtable_iterator_t *it,
     gm_char_t **key, gm_void_t **value)
 {
-    GM_PARAM_CHECK(GM_NULL == it, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == key, GM_FALSE);
-    GM_PARAM_CHECK(GM_NULL == value, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == it, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == key, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == value, GM_FALSE);
 
     // 如果当前条目为空，说明需要找下一个桶
     if(GM_NULL == it->current_entry)
@@ -226,7 +242,7 @@ GM_PUBLIC gm_bool_t gm_hashtable_iterator_next(gm_hashtable_iterator_t *it,
 
 GM_PUBLIC gm_bool_t gm_hashtable_iterator_destroy(gm_hashtable_iterator_t *it)
 {
-    GM_PARAM_CHECK(GM_NULL == it, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == it, GM_FALSE);
 
     GM_FREE(it);
     return GM_TRUE;

@@ -1,4 +1,20 @@
-
+/**********************************************************
+ * 文件名称: register_alloc.c
+ * 文件功能: 虚拟寄存器分配的具体实现
+ * 
+ * 【实现概述】
+ * 1. 采用图的着色的算法对局部变量进行虚拟寄存器分配
+ * 
+ * 【核心算法】
+ * 1. 略
+ * 
+ * 【性能考虑】
+ * 1. 无
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
 
 
 #include "register_alloc.h"
@@ -141,7 +157,7 @@ GM_PUBLIC gm_bool_t register_alloc_start(register_alloc_t *ra)
 }
 
 // 创建寄存器分配上下文
-GM_PUBLIC register_alloc_t* register_alloc_init(ir_context_t *ir)
+GM_PUBLIC register_alloc_t* register_alloc_create(ir_context_t *ir)
 {
     GM_PUBLIC_PARAM_CHECK(GM_NULL == ir, GM_NULL);
 

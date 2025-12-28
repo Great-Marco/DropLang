@@ -1,5 +1,23 @@
-
-// 专门用来分配字符串内存的分离空闲链表
+/**********************************************************
+ * 文件名称: gm_string.c
+ * 文件功能: 字符串驻留表的具体实现
+ * 
+ * 【实现概述】
+ * 1. 对于较小的字符串，直接嵌入存储
+ * 2. 对于常规的字符串，采用哈希表存储
+ * 3. 对于较大的字符串，直接采用链表存储
+ * 
+ * 【核心算法】
+ * 1. 看注释
+ * 
+ * 【性能考虑】
+ * 1. 字符串的空间分配采用区域分配器
+ * 2. 常规字符串的查找使用哈希
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
 
 
 #include "gm_string.h"
@@ -8,7 +26,7 @@
 // 哈希条目创建
 GM_LOCAL gm_string_hash_t* gm_string_hash_create(gm_region_t *region, gm_size_t size)
 {
-    GM_PARAM_CHECK(GM_NULL == region, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == region, GM_NULL);
 
     gm_string_hash_t *item = gm_region_alloc(region, size);
     if(GM_NULL == item)
@@ -26,8 +44,8 @@ GM_LOCAL gm_string_hash_t* gm_string_hash_create(gm_region_t *region, gm_size_t 
 // 哈希函数，待优化
 GM_LOCAL gm_uint32_t gm_hash_string(gm_uint32_t* str, gm_int32_t length)
 {
-    GM_PARAM_CHECK(GM_NULL == str, 0);
-    GM_PARAM_CHECK(0 >= length, 0);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == str, 0);
+    GM_PUBLIC_PARAM_CHECK(0 >= length, 0);
 
     gm_uint32_t hash = 0;
 
@@ -95,8 +113,8 @@ GM_LOCAL gm_uint32_t gm_hash_string(gm_uint32_t* str, gm_int32_t length)
 GM_LOCAL gm_uint8_t* gm_string_hash_find(gm_string_hash_t *hash,
     gm_char_t *string, gm_int32_t length, gm_uint32_t hash_value)
 {
-    // GM_PARAM_CHECK(GM_NULL == hash, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == string, GM_NULL);
+    // GM_PUBLIC_PARAM_CHECK(GM_NULL == hash, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == string, GM_NULL);
 
     gm_uint64_t a = 0;
     gm_uint64_t b = 0;
@@ -157,7 +175,7 @@ GM_LOCAL gm_large_string_t* gm_large_string_alloc(gm_size_t size)
 // 大字符串释放
 GM_LOCAL gm_bool_t gm_large_string_destroy(gm_large_string_t *large_string)
 {
-    GM_PARAM_CHECK(GM_NULL == large_string, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == large_string, GM_FALSE);
 
     gm_large_string_t *large = GM_NULL;
     gm_large_string_t *next_large = GM_NULL;
@@ -208,185 +226,11 @@ GM_LOCAL gm_size_t gm_string_block_get_node_size(STRING_SIZE_CLASS_E size_class)
    }
 }
 
-// 创建一个相应大小的字符串
-GM_LOCAL gm_string_block_t* gm_string_block_create(
-    STRING_SIZE_CLASS_E size_class)
-{
-    gm_string_block_t *block = GM_NULL;
-
-    block  = (gm_string_block_t*)GM_MALLOC(sizeof(gm_string_block_t));
-    if(GM_NULL == block)
-    {
-        GM_DEBUG(UTILS_TAG, "block GM_MALLOC fail\n");
-        return GM_NULL;
-    }
-
-    gm_size_t node_size = gm_string_block_get_node_size(size_class);
-    if(node_size > 0)
-    {
-        block->node_size = node_size;
-    }
-    else // 没有找到合适的类，基本不会有这个情况
-    {
-        GM_FREE(block->memory);
-    }
-
-    gm_size_t capacity = sizeof(gm_uint8_t) * STRING_SIZE_CLASS_ALIGN_MAX;
-
-    block->memory = GM_MALLOC(node_size * capacity);
-    if(GM_NULL == block->memory)
-    {
-        GM_DEBUG(UTILS_TAG, "block->memory GM_MALLOC fail\n");
-        return GM_NULL;
-    }
-
-    block->cur_num = 0;
-    block->next = GM_NULL;
-    block->capacity = capacity;
-    block->node_size = node_size;
-    block->next_alloc = block->memory;
-
-    return block;
-}
-
-// 字符串块分配
-GM_LOCAL gm_uint8_t* gm_string_block_alloc(gm_string_list_t *list, 
-    STRING_SIZE_CLASS_E size_class)
-{
-    GM_PARAM_CHECK(GM_NULL == list, GM_NULL);
-
-    gm_void_t *p_alloc = GM_NULL;
-    gm_string_block_t *block = list->blocks[size_class];
-
-    if(block)
-    {
-        if(block->cur_num < block->capacity)
-        {
-            p_alloc = block->next_alloc;
-            block->next_alloc += block->node_size;
-            block->cur_num++;
-            return p_alloc;
-        }
-    }
-
-    // 没有空闲块或者空间不足，创建新的内存块
-    gm_string_block_t *new_block = gm_string_block_create(size_class);
-    if(GM_NULL == new_block)
-    {
-        GM_DEBUG(UTILS_TAG, "new_block gm_string_block_create fail\n");
-        return GM_NULL;
-    }
-
-    new_block->next = list->blocks[size_class];
-    list->blocks[size_class] = new_block;
-
-    p_alloc = new_block->next_alloc;
-    new_block->next_alloc += new_block->node_size;
-    new_block->cur_num++;
-    return p_alloc;
-}
-
-
-// 字符串列表初始化
-GM_PUBLIC gm_string_list_t* gm_string_list_create(void)
-{
-    STRING_SIZE_CLASS_E i = 0;
-    gm_bool_t ret = GM_FALSE;
-    gm_string_list_t *p_list = GM_NULL;
-
-    p_list = GM_MALLOC(sizeof(gm_string_list_t));
-    if(GM_NULL == p_list)
-    {
-        GM_DEBUG(UTILS_TAG, "p_list GM_MALLOC fail\n");
-        return GM_NULL;
-    }
-
-    GM_MEMSET((gm_void_t*)p_list, 0, sizeof(gm_string_list_t));
-
-    return p_list;
-}
-
-
-// 从字符串列表中分配
-GM_PUBLIC gm_uint8_t* gm_string_list_alloc(gm_string_list_t *list, gm_size_t size)
-{
-    GM_PARAM_CHECK(GM_NULL == list, GM_NULL);
-
-    gm_uint8_t *p_alloc = GM_NULL;
-
-    STRING_SIZE_CLASS_E size_class = STRING_SIZE_CLASS_1_7;
-    size_class = gm_string_block_get_size_class(size);
-
-    // 分配的内存可以从字符串块中分配
-    if(size_class < STRING_SIZE_CLASS_MAX)
-    {
-        p_alloc = gm_string_block_alloc(list, size_class);
-        if(GM_NULL == p_alloc)
-        {
-            GM_DEBUG(UTILS_TAG, "gm_string_block_alloc fail\n");
-        }
-    }
-    else
-    {
-        gm_large_string_t *large = gm_large_string_alloc(size);
-        if(GM_NULL == large)
-        {
-            GM_DEBUG(UTILS_TAG, "large gm_large_string_alloc fail\n");
-            return GM_NULL;
-        }
-
-        large->next = list->large_strings;
-        list->large_strings = large;
-
-        p_alloc = large->memory;
-    }
-
-    return p_alloc;
-}
-
-// 字符串列表销毁
-GM_PUBLIC gm_bool_t gm_string_list_destroy(gm_string_list_t *list)
-{
-    GM_PARAM_CHECK(GM_NULL == list, GM_FALSE);
-
-    gm_large_string_t *large = GM_NULL;
-    gm_large_string_t *next_large = GM_NULL;
-    gm_string_block_t *block = GM_NULL;
-    gm_string_block_t *next_block = GM_NULL;
-
-    // 释放所有小字符串块
-    for(STRING_SIZE_CLASS_E i = 0; i < STRING_SIZE_CLASS_MAX; i++)
-    {
-        // 头删法
-        for(block = list->blocks[i]; block; block = next_block)
-        {
-            next_block = block->next;
-            if(block->memory)
-            {
-                GM_FREE(block->memory);
-            }
-
-            GM_FREE(block);
-        }
-    }
-
-    // 释放所有大字符串
-    gm_large_string_destroy(list->large_strings);
-
-    GM_FREE(list);
-    list = GM_NULL;
-
-    return GM_TRUE;
-}
-
-
 
 // 字符串驻留表初始化
 GM_PUBLIC gm_string_table_t* gm_string_table_create(void)
 {
     gm_string_table_t *table = GM_NULL;
-
-
     table = (gm_string_table_t*)GM_MALLOC(sizeof(gm_string_table_t));
     if(GM_NULL == table)
     {
@@ -415,7 +259,7 @@ GM_PUBLIC gm_string_table_t* gm_string_table_create(void)
 // 字符串驻留表销毁
 GM_PUBLIC gm_bool_t gm_string_table_destroy(gm_string_table_t *table)
 {
-    GM_PARAM_CHECK(GM_NULL == table, GM_FALSE);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == table, GM_FALSE);
 
     // 清空哈希表
     GM_MEMSET(table->hash_table, 0, sizeof(gm_string_hash_t*) * STRING_HASH_TABLE_SIZE);
@@ -441,7 +285,7 @@ GM_PUBLIC gm_bool_t gm_string_table_destroy(gm_string_table_t *table)
 // 从字符串表分配
 GM_PUBLIC gm_uint8_t* gm_string_table_alloc(gm_string_table_t *table, gm_size_t size)
 {
-    GM_PARAM_CHECK(GM_NULL == table, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == table, GM_NULL);
 
     gm_uint8_t *p_alloc = GM_NULL;
 
@@ -451,7 +295,7 @@ GM_PUBLIC gm_uint8_t* gm_string_table_alloc(gm_string_table_t *table, gm_size_t 
         p_alloc = gm_region_alloc(table->region_strings, size);
         if(GM_NULL == p_alloc)
         {
-            GM_DEBUG(UTILS_TAG, "gm_string_block_alloc fail\n");
+            GM_DEBUG(UTILS_TAG, "gm_string_table_alloc fail\n");
         }
     }
     // 直接从大字符串链表分配
@@ -478,12 +322,10 @@ GM_PUBLIC gm_uint8_t* gm_string_table_alloc(gm_string_table_t *table, gm_size_t 
 GM_PUBLIC gm_uint8_t* gm_string_table_strdup
     (gm_string_table_t *table, gm_char_t *string, gm_int32_t length)
 {
-    GM_PARAM_CHECK(GM_NULL == table, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == string, GM_NULL);
-    GM_PARAM_CHECK(0 >= length, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == table, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == string, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(0 >= length, GM_NULL);
 
-    gm_uint8_t *p_alloc = GM_NULL;
-    gm_string_hash_t *hash = GM_NULL;
     gm_string_hash_t *new_hash = GM_NULL;
 
     // 计算哈希值
@@ -491,8 +333,8 @@ GM_PUBLIC gm_uint8_t* gm_string_table_strdup
     gm_uint32_t index = value % STRING_HASH_TABLE_SIZE;
 
     // 先从字符串驻留表进行哈希查找
-    hash = table->hash_table[index];
-    p_alloc = gm_string_hash_find(hash, string, length, value);
+    gm_string_hash_t *hash = table->hash_table[index];
+    gm_uint8_t *p_alloc = gm_string_hash_find(hash, string, length, value);
     if(GM_NULL == p_alloc)
     {
         GM_DEBUG(UTILS_TAG, "cant not find string, try alloc\n");
@@ -550,20 +392,17 @@ GM_PUBLIC gm_uint8_t* gm_string_table_strdup
 GM_PUBLIC gm_uint8_t* gm_string_table_find
     (gm_string_table_t *table, gm_char_t *string, gm_int32_t length)
 {
-    GM_PARAM_CHECK(GM_NULL == table, GM_NULL);
-    GM_PARAM_CHECK(GM_NULL == string, GM_NULL);
-    GM_PARAM_CHECK(0 >= length, GM_NULL);
-
-    gm_uint8_t *p_alloc = GM_NULL;
-    gm_string_hash_t *hash = GM_NULL;
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == table, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(GM_NULL == string, GM_NULL);
+    GM_PUBLIC_PARAM_CHECK(0 >= length, GM_NULL);
 
     // 计算哈希值
     gm_uint32_t value = gm_hash_string(string, length);
     gm_uint32_t index = value % STRING_HASH_TABLE_SIZE;
 
     // 先从字符串驻留表进行哈希查找
-    hash = table->hash_table[index];
-    p_alloc = gm_string_hash_find(hash, string, length, value);
+    gm_string_hash_t *hash = table->hash_table[index];
+    gm_uint8_t *p_alloc = gm_string_hash_find(hash, string, length, value);
     if(GM_NULL == p_alloc)
     {
         GM_DEBUG(UTILS_TAG, "cant not find string\n");

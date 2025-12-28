@@ -1,3 +1,22 @@
+/*************************************************************
+ * 文件名称: gm_string.h
+ * 文件功能: 定义字符串驻留表的公共接口
+ * 
+ * 【模块概述】
+ * 通过提供对外字符串的操作接口，实现高效字符串的存储和查询
+ * 
+ * 【使用说明】
+ * 1. 使用gm_string_table_strdup() 复制字符串
+ * 2，使用gm_string_table_find() 查找字符串
+ * 
+ * 【注意事项】
+ * 1. 对于较小的字符串集，不建议使用字符串驻留表
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
+ ***********************************************************/
+
 #ifndef __GM_STRING_H__
 #define __GM_STRING_H__
 
@@ -38,7 +57,7 @@ typedef enum
 
     STRING_SIZE_CLASS_ALIGN_MAX = 1024      // 专门用来对齐
 
-}STRING_SIZE_CLASS_E;
+} STRING_SIZE_CLASS_E;
 
 
 // 字符串块结构
@@ -51,7 +70,7 @@ typedef struct string_block
     gm_uint8_t *memory;         // 内存起始地址
     gm_uint8_t *next_alloc;     // 下一次可以直接分配的地址
     struct string_block *next;  // 指向下一个大的内存块
-}gm_string_block_t;
+} gm_string_block_t;
 
 
 // 字符串哈希表
@@ -68,7 +87,7 @@ typedef struct string_hash
     };
 
     struct string_hash *next;       // 下一个哈希冲突条目
-}gm_string_hash_t;
+} gm_string_hash_t;
 
 
 // 大字符串结构
@@ -76,15 +95,7 @@ typedef struct large_string
 {
     gm_uint8_t *memory;         // 分配的内存
     struct large_string *next;  // 指向下一个大字符串
-}gm_large_string_t;
-
-
-// 字符串列表结构（弃用）
-typedef struct string_list
-{
-    gm_large_string_t* large_strings;   // 大字符串链表头
-    gm_string_block_t* blocks[STRING_SIZE_CLASS_MAX];    // 每个大小类的块链表头
-}gm_string_list_t;
+} gm_large_string_t;
 
 
 
@@ -94,23 +105,13 @@ typedef struct string_table
     gm_region_t* region_strings;        // 小字符串区域头
     gm_large_string_t* large_strings;   // 大字符串链表头
     gm_string_hash_t* hash_table[STRING_HASH_TABLE_SIZE]; // 哈希表
-}gm_string_table_t;
+} gm_string_table_t;
 
-
-
-GM_PUBLIC gm_string_list_t* gm_string_list_create(void);
-
-GM_PUBLIC gm_bool_t gm_string_list_destroy(gm_string_list_t *list);
-
-GM_PUBLIC gm_uint8_t* gm_string_list_alloc(gm_string_list_t *list, gm_size_t size);
 
 
 GM_PUBLIC gm_string_table_t* gm_string_table_create(void);
-
 GM_PUBLIC gm_bool_t gm_string_table_destroy(gm_string_table_t *table);
-
 GM_PUBLIC gm_uint8_t* gm_string_table_alloc(gm_string_table_t *table, gm_size_t size);
-
 GM_PUBLIC gm_uint8_t* gm_string_table_strdup
     (gm_string_table_t *table, gm_char_t *string, gm_int32_t length);
 
