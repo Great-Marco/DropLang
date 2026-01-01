@@ -1,14 +1,19 @@
-
-
-/***********************************************************
-
- * Copyright (c) 2025, Great Macro, All Rights Reserved.
- * File:        gmlist.h
- * Date:        2025-01-20
- * Author:      Great Macro
- * Version:     1.0
- * Description: 对通用内核链表的插入、删除、判空等操作进行声明和定义
-
+/*************************************************************
+ * 文件名称: gm_list.h
+ * 文件功能: 定义通用链表的公共接口
+ * 
+ * 【模块概述】
+ * 提供通用链表接口，减少其他模块重复创建链表的工作
+ * 
+ * 【使用说明】
+ * 1. 看注释
+ * 
+ * 【注意事项】
+ * 1. 进行遍历时，需要有头节点，不然会漏掉一个数据
+ * 
+ * 创建作者: Great Macro
+ * 定版日期: 2025年12月28日
+ * 版本: v1.0
  ***********************************************************/
 
 
@@ -63,7 +68,7 @@ typedef struct gm_list*                 gm_list_p;
  * 
  * @return          空 
  */
-gm_inline void gm_list_init(gm_list_p p)
+GM_INLINE void gm_list_init(gm_list_p p)
 {
     p->next = p->prev = p;
 }
@@ -78,7 +83,7 @@ gm_inline void gm_list_init(gm_list_p p)
  * 
  * @return          空  
  */
-gm_inline void gm_list_insert_head(gm_list_p head, gm_list_p p)
+GM_INLINE void gm_list_insert_head(gm_list_p head, gm_list_p p)
 {
     p->next = head->next;
     p->prev = head;
@@ -96,7 +101,7 @@ gm_inline void gm_list_insert_head(gm_list_p head, gm_list_p p)
  * 
  * @return          空  
  */
-gm_inline void gm_list_insert_tail(gm_list_p head, gm_list_p p)
+GM_INLINE void gm_list_insert_tail(gm_list_p head, gm_list_p p)
 {
     p->next = head;
     p->prev = head->prev;
@@ -113,7 +118,7 @@ gm_inline void gm_list_insert_tail(gm_list_p head, gm_list_p p)
  * 
  * @return          空 
  */
-gm_inline void gm_list_remove(gm_list_p p)
+GM_INLINE void gm_list_remove(gm_list_p p)
 {
     p->next->prev = p->prev;
     p->prev->next = p->next;
@@ -129,7 +134,7 @@ gm_inline void gm_list_remove(gm_list_p p)
  * 
  * @return          空 
  */
-gm_inline gm_bool_t gm_list_isempty(gm_list_p p)
+GM_INLINE gm_bool_t gm_list_isempty(gm_list_p p)
 {
     return p->next == p;
 }
